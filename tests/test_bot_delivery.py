@@ -257,27 +257,29 @@ class DigestTests(unittest.TestCase):
     def test_gemini_ids_must_match_their_section(self):
         items = [self.news(self.official, "Oath news", "https://example.test/a"),
                  self.news(self.creator, "Reseña de Container", "https://example.test/b")]
-        featured, mesa = digest.validate_selection(items, {
-            "destacadas": [{"id": 0, "titular": "T", "resumen": "R"}, {"id": 1, "titular": "X", "resumen": "Y"}, {"id": 9, "titular": "Z", "resumen": "Z"}],
+        featured, mesa, chronicle = digest.validate_selection(items, {
+            "cronica": "Semana  <tranquila>",
+            "destacadas": [{"id": 0, "titular": "T"}, {"id": 1, "titular": "X"}, {"id": 9, "titular": "Z"}],
             "mesa": [{"id": 0, "etiqueta": "no"}, {"id": 1, "etiqueta": "Análisis de Container de Misut Meeple"}],
         })
-        self.assertEqual(featured, [(0, "T", "R")])
+        self.assertEqual(featured, [(0, "T")])
+        self.assertEqual(chronicle, "Semana")
         self.assertEqual(mesa, [(1, "Análisis de Container de Misut Meeple")])
         with self.assertRaises(ValueError):
-            digest.validate_selection(items, {"destacadas": [{"id": 1, "titular": "X", "resumen": "Y"}], "mesa": []})
+            digest.validate_selection(items, {"cronica": "", "destacadas": [{"id": 1, "titular": "X"}], "mesa": []})
 
     def test_gemini_retries_saturation_then_falls_back(self):
         items = [self.news(self.official, "Oath news", "https://example.test/a")]
         busy = digest.urllib.error.HTTPError("https://example.test", 503, "busy", {}, None)
         forbidden = digest.urllib.error.HTTPError("https://example.test", 404, "missing", {}, None)
         answer = {"candidates": [{"content": {"parts": [{"text": json.dumps(
-            {"destacadas": [{"id": 0, "titular": "T", "resumen": "R"}], "mesa": []})}]}}]}
+            {"cronica": "C", "destacadas": [{"id": 0, "titular": "T"}], "mesa": []})}]}}]}
         with (
             patch.object(digest, "post_json", side_effect=[busy, busy, forbidden, answer]) as post,
             patch.object(digest.time, "sleep") as sleep,
         ):
-            featured, _ = digest.summarize_with_gemini(items, [], "key")
-        self.assertEqual(featured, [(0, "T", "R")])
+            featured, _, chronicle = digest.summarize_with_gemini(items, [], "key")
+        self.assertEqual((featured, chronicle), ([(0, "T")], "C"))
         models = [call.args[0].rsplit("/", 1)[-1].split(":")[0] for call in post.call_args_list]
         self.assertEqual(models, ["gemini-3.8-flash", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"])
         self.assertEqual(sleep.call_count, 1)
@@ -443,10 +445,12 @@ class DigestTests(unittest.TestCase):
                  self.news(self.leder, "Sale 3", "https://example.test/l3"),
                  self.news(video, "Oath NF playthrough", "https://www.youtube.com/watch?v=1"),
                  self.news(self.creator, "Reseña: Container", "https://example.test/c")]
-        featured = [(0, "Arcs <novedad>", "Resumen & más."), (1, "L1", "r"), (2, "L2", "r"), (3, "L3", "r"), (4, "Partida a Oath", "r")]
-        message, published = digest.build_message(items, featured, [(5, "Análisis de Container de Misut Meeple")], self.sunday)
-        self.assertTrue(message.startswith(f"<b>{digest.DIGEST_TITLE}</b>"))
-        self.assertIn('• <a href="https://example.test/a?x=1&amp;y=2">Arcs &lt;novedad&gt;</a> — Resumen &amp; más.', message)
+        featured = [(0, "Arcs <novedad>"), (1, "L1"), (2, "L2"), (3, "L3"), (4, "Partida a Oath")]
+        message, published = digest.build_message(items, featured, [(5, "Análisis de Container de Misut Meeple")], self.sunday,
+                                                  chronicle="Semana de Arcs & Root.")
+        self.assertTrue(message.startswith(f"<b>{digest.DIGEST_TITLE}</b>\n<i>Edición del miércoles 16 de diciembre de 2026</i>\n\nSemana de Arcs &amp; Root.\n\n<b>Buried Giant</b>"))
+        self.assertIn('• <a href="https://example.test/a?x=1&amp;y=2">Arcs &lt;novedad&gt;</a>\n', message)
+        self.assertNotIn("—", message)
         self.assertIn("\n<b>Root · Ahoy · Vast</b>\n", message)
         self.assertNotIn("L3", message)
         self.assertIn("• <a href=\"https://www.youtube.com/watch?v=1\">Partida a Oath</a> <i>(Heavy Cardboard)</i>", message)
@@ -458,10 +462,10 @@ class DigestTests(unittest.TestCase):
         self.assertIn("Sin novedades de Buried Giant ni de Leder", message)
         self.assertEqual(published, [])
         items = [self.news(self.official, f"N{n}", f"https://example.test/{n}") for n in range(6)]
-        long_featured = [(n, "T" * 90, "R" * 200) for n in range(6)]
+        long_featured = [(n, "T" * 90) for n in range(6)]
         mesa_items = [self.news(self.creator, f"M{n}", f"https://example.test/m{n}/" + "x" * 300) for n in range(5)]
         message, published = digest.build_message(items + mesa_items, long_featured,
-                                                  [(6 + n, "E" * 60) for n in range(5)], self.sunday)
+                                                  [(6 + n, "E" * 60) for n in range(5)], self.sunday, chronicle="C" * 700)
         self.assertLessEqual(len(message), digest.MESSAGE_LIMIT)
         self.assertEqual(sum(p["section"] == "bgs" for p in published), 6)
 
@@ -477,7 +481,7 @@ class DigestTests(unittest.TestCase):
             patch.object(digest, "datetime", wraps=datetime) as clock,
             patch.object(digest, "load_sources", return_value=(self.official,)),
             patch.object(digest, "fetch_source", return_value=[news]),
-            patch.object(digest, "summarize_with_gemini", return_value=([(0, "Novedades de Oath", "Hay novedades.")], [])),
+            patch.object(digest, "summarize_with_gemini", return_value=([(0, "Novedades de Oath")], [], "Crónica de la semana.")),
             patch.object(digest, "post_json", side_effect=post_side_effect) as post,
             patch.object(digest, "pick_photos", return_value=picked),
             patch.object(digest, "search_bluesky_photos", return_value=[]),

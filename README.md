@@ -245,7 +245,10 @@ editan sin tocar el código. Cada una pertenece a un grupo:
   Shut Up & Sit Down, Space-Biff!…).
 - `artist`: cuentas que solo aportan fotos al álbum, sin noticias (el Bluesky de Kyle Ferrin).
 
-Unas palabras clave fijas del script reparten cada novedad en su sección:
+La edición abre con una crónica de la semana escrita por Gemini (un párrafo de
+3 a 5 frases, solo con hechos del material) y sigue con el listado por secciones:
+cada entrada es solo un titular enlazado, sin resumen, para que el mensaje sea
+compacto. Unas palabras clave fijas del script reparten cada novedad en su sección:
 
 | Sección | Contenido |
 | --- | --- |
