@@ -1,31 +1,30 @@
 # Estado y continuidad del proyecto
 
-Última revisión: **14 de noviembre de 2026**. Este documento resume el estado
+Última revisión: **12 de diciembre de 2026**. Este documento resume el estado
 observado en la copia de trabajo; no certifica la ejecución remota de Actions.
 Actualizarlo cuando cambien el alcance, los datos o las decisiones del usuario.
 
 ## Propósito y alcance
 
 El proyecto mantiene tres funciones: reconstruir el catálogo público de Oath,
-publicar una carta diaria en Telegram y publicar un resumen semanal de novedades.
-La evolución acordada es conservar imágenes en local, traducir cartas al español
-y crear versiones tradumaquetadas de fans para publicarlas sin depender del CDN
-de imágenes. Telegram y los servicios del resumen semanal siguen siendo externos.
+publicar una carta diaria de New Foundations en Telegram y publicar un resumen
+semanal de novedades. Telegram y los servicios del resumen semanal son externos.
 
-El trabajo de traducción abarca **New Foundations y Denizen Pack**. El usuario
-excluyó descargar el juego base en estas carpetas; esto no elimina el base del
-catálogo que usa el bot. Clockwork y la reproducción de todos los componentes
-físicos de la caja quedan fuera del alcance actual.
+La evolución acordada es traducir cartas al español y crear versiones
+tradumaquetadas de fans. El trabajo de traducción abarca **New Foundations y
+Denizen Pack**. El juego base se conserva en la exportación general. Clockwork
+y la reproducción de todos los componentes físicos de la caja quedan fuera del
+alcance actual.
 
 ## Estado por área
 
 | Área | Hecho | Pendiente o límite |
 | --- | --- | --- |
-| Catálogo del bot | Generador reconstruido; 330 registros: 270 base + 60 Denizen. | Actualizaciones manuales; no hay sincronización programada. |
+| Catálogo diario | Pool de 255: 162 del base conservadas, 33 habitantes de NF y 60 caras de edificios. | Actualización manual de catálogos preservando `translations`. |
 | Identificadores | IDs oficiales actuales; 108 referencias antiguas en `legacy_id`. | No reinterpretar IDs históricos sin considerar la migración. |
-| Publicación diaria | Script y workflow existentes; imágenes remotas y texto original. | No lee las traducciones ni archivos de imagen locales. |
+| Publicación diaria | Carta montada y traducción fan desde `xerman5/oathbot-private`; CDN e inglés como alternativa. | Comprobar la primera ejecución remota. Regenerar el privado si cambian traducciones o catálogo. |
 | Resumen semanal | `send_weekly_digestv3.py` es la versión invocada por Actions. | Depende de fuentes, Gemini y un proxy cuyo código no está aquí. |
-| Descarga local | 240 caras de NF + 60 cartas del Denizen Pack y 300 PNG originales. | La descarga y preparación local no tienen todavía un programa reproducible incorporado al repo. |
+| Descarga local | Auditoría de 240 caras de NF y 60 cartas del Denizen Pack. `restore_nf_images.py` recupera y verifica los 240 PNG de NF. | La recuperación automática de Denizen y la importación de nuevas versiones siguen pendientes. |
 | Integridad | IDs, campos, caras enlazadas y PNG contrastados con fuentes oficiales. | Es una instantánea de la versión consultada; no acredita futuras actualizaciones. |
 | Español | Esquema `translations.es-ES`; glosario de 408 propuestas. | Las 300 traducciones tienen `name/text = null`, `status = pending`. |
 | Terminología | 89 entradas prioritarias y 55 de certeza baja; fuentes documentadas. | El CSV tiene 408 estados `proposed`; no hay aprobaciones individuales registradas. |
@@ -65,9 +64,8 @@ que regeneren o validen automáticamente todos los archivos.
    solo en `translations.es-ES.name/text` con su propio estado de revisión.
 4. **Identificadores oficiales.** Conservar `legacy_id` como referencia antigua
    y no reescribir el historial. Algunos IDs fueron reutilizados para otras cartas.
-5. **Imágenes solo locales.** El repositorio es público y el usuario prohíbe subir
-   imágenes: originales, referencias y derivados quedan fuera de Git mediante
-   `.gitignore`. Los `image` de los JSON locales apuntan a los originales de cada
+5. **Imágenes fuera del repositorio público.** Originales, referencias y derivados
+   quedan excluidos por `.gitignore`. Las cartas montadas y la traducción fan viven en un repositorio privado. Los `image` de los JSON locales apuntan a los originales de cada
    carpeta; una ampliación o una versión española debe ir separada. No sustituir
    originales ni cambiar su procedencia.
 6. **Fuentes diferenciadas.** Componentes legibles de 2Tomatoes para nombres;
@@ -79,20 +77,17 @@ que regeneren o validen automáticamente todos los archivos.
 
 ### Dos formatos de catálogo
 
-El bot consume `oath_cards.json`: `description` contiene el texto y `image` una
-URL. Los JSON locales conservan además `text`, metadatos originales,
-`source_image`, rutas PNG relativas y el espacio de traducción.
+El bot diario combina `local_cards/new-foundations/cards.json` con los
+habitantes del base de `oath_cards.json` (ver `build_pool()`). Usa `description`
+o `text` para el texto original y `source_image` o `image` como URL del CDN. La
+selección depende de la fecha y del orden del pool: recorre una permutación por
+ciclo, sin repetir dentro de él. `history.json` registra los envíos diarios. Una
+nueva ejecución puede volver a publicar la carta de ese día.
 
-`generate_cards.py` produce el primer formato y solo conserva referencias
-históricas conocidas. **No usarlo para sobrescribir los JSON locales**: no
-preserva `translations` ni otros campos locales. Para una actualización, exportar
-a una ruta temporal, comparar y desarrollar una unión por ID oficial, producto
-e idioma que conserve el trabajo humano. Aún falta incorporar ese proceso al repo.
-
-Cambiar `CARDS_FILE` por sí solo tampoco activa imágenes locales: el envío actual
-espera URLs y no consulta `translations`. La elección diaria depende de la fecha
-del entorno y de la lista y orden del catálogo. El historial no evita repeticiones
-ni hace idempotente una nueva ejecución del envío.
+`generate_cards.py` exporta por defecto el catálogo público de base y Denizen
+Pack. Para actualizar los JSON locales, exportar a una ruta temporal, comparar
+y unir por ID oficial, producto e idioma preservando `translations`, los PNG
+originales y los metadatos locales. Falta incorporar esa unión al repositorio.
 
 ### Integridad y calidad
 
@@ -125,7 +120,7 @@ no a Outriders.
 3. Traducir por lotes y revisar reglas, referencias y los 24 tokens de símbolos.
    No hay un traductor automático de cartas implementado ni una herramienta elegida.
 4. Diseñar la maquetación, mantener derivados separados y revisar cada imagen.
-5. Integrar selección de traducción e imagen local en el bot y probar el envío
+5. Integrar la selección de traducción e imagen maquetada en el bot y probar el envío
    en un destino de pruebas cuando forme parte de la tarea autorizada.
 
 ## Versionado y comprobaciones
@@ -137,20 +132,13 @@ repositorio público**, ni siquiera las referencias o los derivados. Comprobar
 el contenido preparado con `git diff --cached --name-only` antes de comitear;
 no forzar la inclusión de archivos ignorados.
 
-Un clon nuevo no trae los PNG aunque los JSON conserven sus rutas. Los informes
-acreditan la descarga local revisada y registran fuentes y hashes; no afirman que
-los binarios estén versionados. Falta incorporar el proceso reproducible para
-recuperarlos en otra copia local.
-
-Las 300 imágenes originales ocupan unos 107 MiB; las 300 copias reescaladas,
-aproximadamente 2 GiB. Se conservan en local: su almacenamiento privado o respaldo
-no está automatizado. Las carpetas de referencias y reescalado son material
-auxiliar y no son entradas automáticas del bot o del catálogo.
+Un clon nuevo conserva las rutas y los hashes de los PNG. Para recuperar los
+originales de New Foundations en la revisión auditada, ejecutar
+`python3 restore_nf_images.py`. El [README](../README.md#carta-del-día-pool-y-recursos-privados)
+recoge el repositorio privado de la carta del día y su acceso desde Actions.
 
 Ejecutar las [comprobaciones locales del README](../README.md#comprobaciones-locales).
-Las 14 pruebas cubren el generador; no hay suite completa de traducción,
-maquetación o Telegram. Los scripts temporales usados para descargar y preparar
-auditorías no están incorporados al repo: no depender de archivos de `/tmp`.
-Al cambiar datos o documentación de traducción, sincronizar vistas y recuentos,
-comprobar enlaces y actualizar los hashes de `translation/revision-audit.json`
-solo después de verificar lo que se declara.
+Las pruebas cubren el generador, y la carta del día sin
+publicar en Telegram. Al cambiar datos o documentación de traducción, sincronizar
+vistas y recuentos, comprobar enlaces y actualizar los hashes de
+`translation/revision-audit.json` solo después de verificar lo que se declara.

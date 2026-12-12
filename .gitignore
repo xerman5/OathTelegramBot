@@ -238,3 +238,6 @@ __marimo__/
 # Metadatos locales de macOS.
 .DS_Store
 ._*
+
+# Copia del repositorio privado (Actions): nunca en el repositorio público
+/private/

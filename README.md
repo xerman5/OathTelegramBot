@@ -6,22 +6,20 @@ ejecutado con Python 3.12 y GitHub Actions, sin servidor propio.
 El proyecto tiene tres partes:
 
 1. **Generar el catálogo** desde la biblioteca pública de Buried Giant Studios.
-2. **Publicar una carta diaria** con imagen, texto y símbolos convertidos a emojis.
-   La selección es determinista según la fecha; el historial registra los envíos,
-   pero no evita repeticiones entre días distintos.
+2. **Publicar una carta diaria de New Foundations** con imagen, texto y símbolos convertidos a emojis.
+   La selección es determinista según la fecha y no repite carta hasta recorrer
+   todo el pool.
 3. **Publicar un resumen semanal** de novedades de Leder Games y Buried Giant:
    YouTube, blogs, Reddit, BoardGameGeek, Kickstarter y Backerkit. Gemini prepara
    el resumen en español; algunas fuentes se consultan mediante un proxy de
    Cloudflare cuyo código no está incluido en este repositorio.
 
-La evolución en curso es conservar las cartas en local, traducirlas al español
-y producir versiones tradumaquetadas de fans. Los originales locales y el
-glosario ya están preparados; la traducción, maquetación y conexión con Telegram
-siguen pendientes.
+La carta diaria envía la carta montada sobre una plantilla fotográfica y su
+traducción fan al español, ambas guardadas en un repositorio privado. Si no están
+disponibles, envía la imagen del CDN de Buried Giant y el texto en inglés.
 
 **El repositorio es público: no se versiona ninguna imagen.** Originales,
-referencias y reescalados se conservan solo en local y están excluidos por
-`.gitignore`. Los catálogos, rutas, URLs y auditorías de texto sí se versionan;
+referencias y reescalados están excluidos por `.gitignore`. Los catálogos, rutas, URLs y auditorías de texto sí se versionan;
 una copia recién clonada no incluye los PNG.
 
 ## Por dónde empezar
@@ -38,13 +36,14 @@ una copia recién clonada no incluye los PNG.
 
 ```
 send_daily_card.py          ← script principal (stdlib puro, sin pip)
+restore_nf_images.py        ← recupera y verifica los PNG de New Foundations
 generate_cards.py           ← reconstruye y actualiza el catálogo público
 send_weekly_digestv3.py     ← versión activa del resumen semanal
 send_weekly_digest.py       ← implementación anterior
 send_weekly_digestv2.py     ← implementación anterior
-oath_cards.json             ← 330 cartas: juego base + Denizen Pack
+oath_cards.json             ← exportación de 330 cartas del juego base y Denizen Pack
 history.json                ← historial de cartas enviadas (se autogenera)
-tests/                     ← pruebas del generador sin acceso a red
+tests/                      ← pruebas sin acceso a red
 .github/
   workflows/
     daily_card.yml          ← cron de GitHub Actions
@@ -56,21 +55,19 @@ assets/                    ← transcripciones automáticas de vídeos de 2Tomat
 
 ---
 
-## Estado actual — 14/11/2026
+## Estado actual — 12/12/2026
 
 | Área | Estado comprobado en esta copia local |
 | --- | --- |
-| Generador | Reconstruido; 14 pruebas offline. Catálogo del bot: 330 registros, 108 con `legacy_id`. |
-| Bot diario y resumen semanal | Implementados y configurados en Actions; no se ha auditado su ejecución remota en esta revisión. |
-| Copias locales | 240 caras de NF + 60 cartas del Denizen Pack, con 300 PNG originales contrastados con GitHub. |
-| Preparación del español | Esquema en los JSON y 408 propuestas terminológicas; las 300 traducciones siguen vacías. |
-| Tradumaquetación y envío local | Pendientes; el bot continúa usando texto inglés e imágenes remotas. |
+| Generador | Exporta las 330 cartas de base y Denizen Pack, 108 con `legacy_id`. |
+| Carta del día | Pool de 255 cartas de New Foundations (162 del base conservadas, 33 habitantes de NF y 60 caras de edificios), sin sitios ni reliquias. Imagen montada y traducción desde el repositorio privado. |
+| Resumen semanal | Implementado y configurado en Actions; no se ha auditado su ejecución remota en esta revisión. |
+| Preparación del español | Esquema en los JSON y 408 propuestas terminológicas. Las 300 traducciones siguen vacías. |
+| GitHub Actions | Llave de despliegue de solo lectura y secreto configurados. Falta comprobar la primera ejecución remota. |
 
-Los dos catálogos tienen funciones distintas: `oath_cards.json` contiene
-**base + Denizen Pack** para el bot; `local_cards/` contiene **NF + Denizen Pack**
-para preparar la traducción, excluyendo el base por decisión del usuario.
-No se sustituyen entre sí. La procedencia y situación en Git están detalladas
-en [ESTADO_PROYECTO.md](docs/ESTADO_PROYECTO.md).
+La carta diaria combina [el catálogo de New Foundations](local_cards/new-foundations/cards.json)
+con los habitantes del juego base de `oath_cards.json` que New Foundations no retira. La procedencia
+está detallada en [ESTADO_PROYECTO.md](docs/ESTADO_PROYECTO.md).
 
 ---
 
@@ -108,9 +105,8 @@ símbolos del juego. Se mantienen `image`, `name`, `id` y `tags`, y se añaden
 siguen siendo las URLs originales, normalmente WebP. Este generador no descarga
 PNG, añade traducciones ni conserva campos arbitrarios de un archivo anterior.
 **No usar su salida para sobrescribir los JSON de `local_cards/`**: perderían
-metadatos locales y el campo `translations`. Las copias PNG existentes se
-obtuvieron aparte; su actualización completa aún no tiene un comando reproducible
-incorporado al repositorio.
+metadatos locales y el campo `translations`. Los PNG originales de New Foundations
+se pueden recuperar con `python3 restore_nf_images.py`.
 
 ### Identificadores e historial
 
@@ -128,8 +124,8 @@ El generador valida los productos solicitados, los campos obligatorios y la
 unicidad de IDs antes de sustituir el archivo de forma atómica. Si una actualización
 eliminaría cartas existentes, se detiene: revisa la fuente y los filtros o usa
 `--allow-removals` si la eliminación es intencionada. La actualización se ejecuta
-manualmente y no envía nada a Telegram; los siguientes envíos diarios utilizan el
-JSON actualizado.
+manualmente. Para revisar una versión nueva de New Foundations, exporta a un
+archivo temporal y compara por ID antes de incorporar cambios al catálogo diario.
 
 ---
 
@@ -197,6 +193,37 @@ El resumen semanal se ejecuta los **miércoles a las 17:00 UTC**: 18:00 en invie
 y 19:00 en verano. Ambos workflows admiten ejecución manual desde Actions.
 Los horarios programados no garantizan que la publicación sea inmediata.
 
+## Carta del día: pool y recursos privados
+
+**Pool.** `build_pool()` reúne, en orden estable, los habitantes del juego base
+(`OATH-001` a `OATH-198`) que New Foundations no retira, los habitantes propios de
+NF sin los objetivos de Oathkeeper y las 60 caras de edificios. Una carta
+`OATH-NNN-NF` retira la `OATH-NNN` del base; 94, 110 y 174 pasan a ser edificios.
+Sitios, reliquias, legados, visiones, estandartes, crónicas y preparación quedan fuera.
+
+**Recursos privados.** La traducción es fan y no se publica aquí. El repositorio
+privado `xerman5/oathbot-private` contiene:
+
+- `cards/<ID>.jpg`: la carta montada sobre la plantilla;
+- `translations.json`: `{"cards": {"<ID>": {"name": ..., "text": ...}}}`;
+- `tools/build.py`: genera ambos desde el proyecto de traducción, que solo lee.
+
+Actions lo descarga en `private/` (ignorado por Git) con una **llave de despliegue
+de solo lectura** limitada a ese repositorio, guardada en el secreto
+`PRIVATE_ASSETS_DEPLOY_KEY`. Los secretos no aparecen en el código ni en los
+registros y no se entregan a workflows de forks. Los workflows solo se lanzan por
+horario o a mano. Los registros de Actions son públicos: el bot nunca registra la
+traducción, solo el ID y el nombre inglés.
+
+**Orden de envío.**
+
+1. Carta montada del repositorio privado, con el texto en español y la nota
+   *(traducción fanmade xer)*.
+2. Si falta o Telegram la rechaza, URL del CDN de Buried Giant.
+3. Si Telegram rechaza la URL, descarga del CDN y subida como archivo.
+
+Sin traducción disponible, el comentario sale en inglés.
+
 ---
 
 ## Historial automático
@@ -230,9 +257,8 @@ python3 -m json.tool local_cards/new-foundations/cards.json > /dev/null
 python3 -m json.tool local_cards/denizen-pack/cards.json > /dev/null
 ```
 
-Las pruebas cubren el generador. Las auditorías de cartas y traducción documentan
-otras comprobaciones realizadas; no constituyen una suite automática completa
-para traducción, imágenes o Telegram.
+Las pruebas cubren el generador, el pool y el orden de envío de la carta del día.
+Usan respuestas simuladas para Telegram.
 
 ---
 
@@ -251,8 +277,7 @@ las fuentes del resumen, el proxy, Gemini y Telegram son servicios externos.
 2. Incorporar una actualización reproducible de las copias locales que conserve
    traducciones y relacione los PNG por ID oficial y producto.
 3. Traducir y revisar las cartas; después, crear versiones tradumaquetadas de fans.
-4. Adaptar el bot para cargar traducciones e imágenes locales. Cambiar solo
-   `CARDS_FILE` no implementa esa integración: hoy espera una URL en `image`.
+4. Adaptar el bot para cargar las traducciones revisadas y las versiones maquetadas.
 
 El objetivo es evitar depender del CDN para las imágenes durante la publicación.
 La actualización del catálogo, Telegram y el resumen semanal siguen necesitando

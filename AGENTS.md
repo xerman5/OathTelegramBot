@@ -2,13 +2,14 @@
 
 ## Scope & Orientation
 
-Read [README.md](README.md) and [the project state](docs/ESTADO_PROYECTO.md) first. Three flows generate the public catalog, post daily cards, and publish weekly news. Local NF/Denizen images and terminology are prepared; Spanish card translations, fan layouts, and local-image delivery remain pending. Runtime still uses English and remote images.
+Read [README.md](README.md) and [the project state](docs/ESTADO_PROYECTO.md) first. Three flows generate the public catalog, post daily cards, and publish weekly news. Local NF/Denizen images and terminology are prepared; Daily delivery picks from 255 New Foundations cards (retained base denizens, NF denizens, edifice faces; no sites or relics) and sends the mounted image and fan translation from the private repo `xerman5/oathbot-private`, falling back to the Buried Giant CDN and English text.
 
 ## Project Structure
 
 - `generate_cards.py`, `tests/`: catalog export and offline `unittest` coverage.
 - `send_daily_card.py`: daily delivery; `send_weekly_digestv3.py`: active digest. Other digest versions are historical.
-- `oath_cards.json`: runtime base + Denizen catalog; `history.json`: workflow-managed delivery history.
+- `oath_cards.json`: base + Denizen export. `local_cards/new-foundations/cards.json`: NF catalog; with `oath_cards.json` it feeds `build_pool()`.
+- `history.json`: workflow-managed delivery history; `restore_nf_images.py`: restore the audited NF PNGs.
 - `local_cards/`: NF + Denizen originals, translation placeholders, guides, and dated audits; excludes base.
 - `local_cards/translation/glossary.csv`: canonical terminology decisions. Markdown views require synchronization; context JSON is historical evidence.
 - `assets/`: original automatic transcripts; preserve them and record interpretations separately.
@@ -18,7 +19,7 @@ Read [README.md](README.md) and [the project state](docs/ESTADO_PROYECTO.md) fir
 
 Use Python 3.12 and the standard library; no installation or build is required.
 
-- `python3 -m unittest discover -s tests -v`: offline generator tests.
+- `python3 -m unittest discover -s tests -v`: offline bot and generator tests.
 - `python3 -m py_compile *.py`: syntax check.
 - `python3 -m json.tool oath_cards.json > /dev/null`: JSON validation; repeat for history and local catalogs.
 - `python3 generate_cards.py --dry-run`: network validation without writing.
@@ -35,4 +36,4 @@ Preserve official IDs, `legacy_id`, history, original text, symbol tokens, and P
 
 Use short descriptive commit subjects; no prefix convention is enforced. PRs explain behavior, validation, and related issues; include sample output for formatting changes. Leave automated card-history commits to Actions. Check tracking status before assuming local assets exist in a clone.
 
-Use environment variables or Actions secrets for Telegram credentials and `GEMINI_API_KEY`; never log credentials. Optional settings include `TELEGRAM_THREAD_ID` and daily `CARDS_FILE`. `.env` files are not loaded automatically.
+Use environment variables or Actions secrets for Telegram credentials and `GEMINI_API_KEY`; never log credentials. Optional settings include `TELEGRAM_THREAD_ID` and daily `PRIVATE_ASSETS_DIR`. The fan translation is private: never commit it here, never log it (Actions logs are public), and keep `private/` ignored. `.env` files are not loaded automatically.

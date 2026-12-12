@@ -25,6 +25,18 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # Recursos privados: cartas montadas y traducción fan. Llave de despliegue de
+      # solo lectura limitada a ese repositorio. Si falla, el bot usa el CDN y el inglés.
+      - name: Recursos privados
+        continue-on-error: true
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          repository: xerman5/oathbot-private
+          ssh-key: ${{ secrets.PRIVATE_ASSETS_DEPLOY_KEY }}
+          path: private
+          fetch-depth: 1
+          persist-credentials: false
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -36,6 +48,7 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID:   ${{ secrets.TELEGRAM_CHAT_ID }}
           TELEGRAM_THREAD_ID: ${{ secrets.TELEGRAM_THREAD_ID }}
+          PRIVATE_ASSETS_DIR: private
         run: |
           CARD_ID=$(python send_daily_card.py)
           echo "card_id=$CARD_ID" >> $GITHUB_OUTPUT
