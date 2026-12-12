@@ -1,5 +1,5 @@
 {
-  "_comentario": "Fuentes de Noticias de las Tierras Fronterizas. group: official (Buried Giant y Cole Wehrle), leder (Leder Games) o creator (creadores y medios). kind: feed (RSS/Atom), bluesky o backerkit. Las palabras clave están en send_weekly_digestv3.py.",
+  "_comentario": "Fuentes de Noticias de las Tierras Fronterizas. group: official (Buried Giant y Cole Wehrle), leder (Leder Games), bgg (RSS de cada juego en BoardGameGeek) o creator (creadores y medios). kind: feed (RSS/Atom), bluesky o backerkit. Las palabras clave están en send_weekly_digestv3.py.",
   "sources": [
     {"name": "Blog de Buried Giant", "group": "official", "url": "https://buriedgiant.com/rss.xml"},
     {"name": "YouTube de Buried Giant", "group": "official", "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC0MIABBBLK0YETRMWEDmWDA"},
@@ -14,6 +14,19 @@
     {"name": "Kickstarter de Root: The Homeland Expansion", "group": "leder", "url": "https://www.kickstarter.com/projects/ledergames/the-next-root-expansion/posts.atom"},
     {"name": "Backerkit de Ahoy", "group": "leder", "kind": "backerkit", "url": "https://www.backerkit.com/c/projects/leder-games/ahoy-its-a-whale-of-an-expansion/updates"},
     {"name": "Romp (pódcast de Leder)", "group": "leder", "url": "https://feed.podbean.com/ledergamesromp/feed.xml"},
+
+    {"name": "BGG · Oath: New Foundations", "group": "bgg", "url": "https://boardgamegeek.com/rss/thing/420719"},
+    {"name": "BGG · Oath", "group": "bgg", "url": "https://boardgamegeek.com/rss/thing/291572"},
+    {"name": "BGG · Arcs", "group": "bgg", "url": "https://boardgamegeek.com/rss/thing/359871"},
+    {"name": "BGG · Arcs: The Blighted Reach", "group": "bgg", "url": "https://boardgamegeek.com/rss/thing/363757"},
+    {"name": "BGG · Arcs: Beyond the Reach", "group": "bgg", "url": "https://boardgamegeek.com/rss/thing/468035"},
+    {"name": "BGG · John Company: Second Edition", "group": "bgg", "url": "https://boardgamegeek.com/rss/thing/332686"},
+    {"name": "BGG · Pax Pamir: Second Edition", "group": "bgg", "url": "https://boardgamegeek.com/rss/thing/256960"},
+    {"name": "BGG · Molly House", "group": "bgg", "url": "https://boardgamegeek.com/rss/thing/349750"},
+    {"name": "BGG · Root", "group": "bgg", "url": "https://boardgamegeek.com/rss/thing/237182"},
+    {"name": "BGG · Ahoy", "group": "bgg", "url": "https://boardgamegeek.com/rss/thing/359402"},
+    {"name": "BGG · Vast: The Crystal Caverns", "group": "bgg", "url": "https://boardgamegeek.com/rss/thing/170416"},
+    {"name": "BGG · Vast: The Mysterious Manor", "group": "bgg", "url": "https://boardgamegeek.com/rss/thing/252399"},
 
     {"name": "Análisis Parálisis", "group": "creator", "lang": "es", "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCCf3DgI4MC1KpIYYLiKfoWA"},
     {"name": "La Calavera Azul", "group": "creator", "lang": "es", "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCuTuqlTwYvURXtbQR9wdQ4Q"},

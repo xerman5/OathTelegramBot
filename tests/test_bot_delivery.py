@@ -130,7 +130,7 @@ class DigestTests(unittest.TestCase):
         sources = digest.load_sources()
         self.assertGreaterEqual(len(sources), 40)
         self.assertEqual(len({s.name for s in sources}), len(sources))
-        self.assertEqual({s.group for s in sources}, {"official", "leder", "creator"})
+        self.assertEqual({s.group for s in sources}, {"official", "leder", "creator", "bgg"})
 
     def test_categories_follow_fixed_keywords(self):
         ahoy = digest.Source("Backerkit de Ahoy", "leder", "https://example.test/ahoy", kind="backerkit")
@@ -165,6 +165,33 @@ class DigestTests(unittest.TestCase):
         items = digest.parse_backerkit(self.leder, raw)
         self.assertEqual([i.link.rsplit("/", 1)[-1] for i in items], ["22791", "21011"])
         self.assertEqual(items[1].published, datetime(2025, 4, 11, 20, 31, 24, tzinfo=timezone.utc))
+
+    def test_bgg_feed_is_condensed_by_thread_photos_and_videos(self):
+        bgg = digest.Source("BGG · Oath", "bgg", "https://boardgamegeek.com/rss/thing/291572")
+        later = self.sunday - timedelta(hours=1)
+        items = [
+            self.news(bgg, "Thread: Oath:: Rules:: Relics and visions", "https://boardgamegeek.com/thread/1/relics"),
+            digest.NewsItem(bgg, "Reply: Oath:: Rules:: Re: Relics and visions", "https://boardgamegeek.com/thread/1/article/9#9",
+                            later, "by Ana: Yes, it counts."),
+            self.news(bgg, "New Image for Oath", "https://boardgamegeek.com/image/5/oath"),
+            self.news(bgg, "New Image for Oath", "https://boardgamegeek.com/image/6/oath"),
+            self.news(bgg, "New Video for Oath", "https://boardgamegeek.com/video/7/oath/oath-new-foundations-unboxing"),
+            self.news(bgg, "Review: Oath: New Foundations:: Oath 2.0", "https://boardgamegeek.com/thread/2/oath-20"),
+            self.news(bgg, "Reply: Oath: New Foundations:: Reviews:: Re: Oath 2.0", "https://boardgamegeek.com/thread/2/article/3#3"),
+            self.news(bgg, "Thread: Oath:: Find Players:: Madrid", "https://boardgamegeek.com/thread/4/madrid"),
+            self.news(self.creator, "Reseña: Container", "https://example.test/c"),
+        ]
+        grouped = {item.title: item for item in digest.group_bgg(items)}
+        thread = grouped["Oath · Rules: Relics and visions"]
+        self.assertEqual(thread.link, "https://boardgamegeek.com/thread/1")
+        self.assertEqual(thread.published, later)
+        self.assertTrue(thread.excerpt.startswith("Hilo nuevo. 2 mensajes nuevos. Último: by Ana"))
+        self.assertEqual(grouped["2 fotos nuevas de Oath"].link, "https://boardgamegeek.com/boardgame/291572/images")
+        self.assertIn("Vídeo de Oath: oath new foundations unboxing", grouped)
+        review = grouped["Oath: New Foundations · Reseña: Oath 2.0"]
+        self.assertEqual((review.link, review.category), ("https://boardgamegeek.com/thread/2", "bgg"))
+        self.assertTrue(review.excerpt.startswith("Hilo nuevo. 2 mensajes nuevos."))
+        self.assertEqual(len(grouped), 5)
 
     def test_adjacent_windows_and_cross_source_republishing(self):
         old = self.news(self.official, "Other Oath news", "https://example.test/old", published=self.wednesday - timedelta(seconds=1))

@@ -24,7 +24,7 @@ Use Python 3.12 and the standard library; no installation or build is required.
 - `python3 -m json.tool oath_cards.json > /dev/null`: JSON validation; repeat for history and local catalogs.
 - `python3 generate_cards.py --dry-run`: network validation without writing.
 
-The daily and active digest scripts send real Telegram messages. Use `python3 send_weekly_digestv3.py --dry-run` to list digest candidates and `--preview` (needs `GEMINI_API_KEY`) to print the message without sending. Digest sources live in `digest_sources.json`; Gemini must not use Google Search grounding (its terms forbid republishing results). Tests must never publish. Use `tests/test_*.py`, mock network/date dependencies, and cover meaningful behavior; no coverage threshold is configured.
+The daily and active digest scripts send real Telegram messages. Use `python3 send_weekly_digestv3.py --dry-run` to list digest candidates and `--preview` (needs `GEMINI_API_KEY`) to print the message without sending. Digest sources live in `digest_sources.json` (BGG via `/rss/thing/ID`; the old `/rss/boardgame/ID/forums` route is dead); Gemini must not use Google Search grounding (its terms forbid republishing results). Tests must never publish. Use `tests/test_*.py`, mock network/date dependencies, and cover meaningful behavior; no coverage threshold is configured.
 
 ## Coding & Data Conventions
 

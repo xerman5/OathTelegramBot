@@ -11,8 +11,8 @@ El proyecto tiene tres partes:
    todo el pool.
 3. **Publicar Noticias de las Tierras Fronterizas** una vez por semana:
    Buried Giant y los juegos de Cole Wehrle primero, Root, Ahoy y Vast siempre en
-   el radar, lo que publican los creadores y una selección de piezas sobre otros
-   juegos. Gemini elige y resume en español el material leído de los feeds.
+   el radar, lo que publican los creadores, lo más animado de BoardGameGeek y una
+   selección de piezas sobre otros juegos. Gemini elige y resume en español el material leído de los feeds.
 
 La carta diaria envía la carta montada sobre una plantilla fotográfica y su
 traducción fan al español, ambas guardadas en un repositorio privado. Si no están
@@ -63,7 +63,7 @@ assets/                    ← transcripciones automáticas de vídeos de 2Tomat
 | --- | --- |
 | Generador | Exporta las 330 cartas de base y Denizen Pack, 108 con `legacy_id`. |
 | Carta del día | Pool de 255 cartas de New Foundations (162 del base conservadas, 33 habitantes de NF y 60 caras de edificios), sin sitios ni reliquias. Imagen montada y traducción desde el repositorio privado. |
-| Noticias de las Tierras Fronterizas | Edición semanal con 45 fuentes y cuatro secciones. Vista previa remota con Gemini comprobada. |
+| Noticias de las Tierras Fronterizas | Edición semanal con 57 fuentes (12 de BGG) y cinco secciones. Vista previa remota con Gemini comprobada. |
 | Preparación del español | Esquema en los JSON y 408 propuestas terminológicas. Las 300 traducciones siguen vacías. |
 | GitHub Actions | Llave de despliegue de solo lectura y secreto configurados. Falta comprobar la primera ejecución remota. |
 
@@ -234,6 +234,9 @@ editan sin tocar el código. Cada una pertenece a un grupo:
 
 - `official`: blog, YouTube, Bluesky y Kickstarter de Buried Giant, y el Bluesky de Cole Wehrle.
 - `leder`: blog, YouTube, Kickstarter de Root, Backerkit de Ahoy y el pódcast Romp.
+- `bgg`: el RSS de cada juego en BoardGameGeek (`/rss/thing/ID`): foros, reseñas,
+  partidas, archivos, vídeos, fotos y blogs. El script agrupa las respuestas por
+  hilo y las fotos por juego, y descarta los foros de buscar jugadores y compraventa.
 - `creator`: creadores y medios en español e inglés (AP, Misut Meeple, Heavy Cardboard,
   Shut Up & Sit Down, Space-Biff!…).
 
@@ -244,6 +247,7 @@ Unas palabras clave fijas del script reparten cada novedad en su sección:
 | 🧌 Buried Giant | Todo lo oficial de Buried Giant y Cole Wehrle (Oath, Arcs, John Company, Pax Pamir, Molly House, Infamous Traffic). |
 | 🦊 Root · Ahoy · Vast | Leder sobre esos juegos, más dos noticias de Leder como máximo. |
 | 🎙️ Creadores | Creadores que hablan de los juegos anteriores. |
+| 💬 En la BGG | Los hilos, reseñas y partidas más interesantes de BoardGameGeek. |
 | 🎲 También en la mesa | De 4 a 5 enlaces breves a piezas de creadores sobre otros juegos. |
 
 Gemini (`gemini-3.8-flash`, con `gemini-3.6-flash` de respaldo) solo elige y
