@@ -595,35 +595,81 @@ class DigestTests(unittest.TestCase):
         items = [digest.NewsItem(self.official, f"Noticia {n}", f"https://example.test/{n}", self.wednesday) for n in range(4)]
         items.append(digest.NewsItem(digest.Source("Otro canal", "creator", "https://example.test/m"),
                                      "Review of another game", "https://example.test/mesa", self.wednesday))
+        bgg = digest.Source("BGG · Oath", "bgg", "https://boardgamegeek.com/rss/thing/291572")
+        items.append(digest.NewsItem(bgg, "Duda de reglas", "https://example.test/5", self.wednesday))
+        items += [digest.NewsItem(self.creator, f"Reseña {n}", f"https://example.test/{n}", self.wednesday) for n in (6, 7)]
         candidates = [(items[n % 4], digest.Photo(f"https://cdn.test/{n}.jpg", f"https://cdn.test/t{n}.jpg",
-                                                  f"@autor{n} en Bluesky")) for n in range(4)]
+                                                  f"@autor{n} en Bluesky")) for n in range(5)]
         return items, candidates
 
-    def test_video_script_keeps_valid_stories_and_unused_photos(self):
+    @staticmethod
+    def slide(index, photos=(), text="Ánimo en el foro."):
+        return {"id": index, "seccion": "Sección", "titular": f"Titular {index}", "texto": text, "fotos": list(photos)}
+
+    def validate(self, response, usable=frozenset(range(5))):
         items, candidates = self.video_material()
-        story = lambda index, photos: {"id": index, "seccion": "Foros de BGG", "titular": f"Titular {index}",
-                                       "texto": "Ánimo en el foro.", "fotos": photos}
-        response = {"resumen": "Una semana con reseñas.", "galeria": [1, 2, 3, 9], "noticias": [
-            story(0, [2, 2, 7]), story(0, [3]), story(4, []), story(1, [2]), story(2, [1]), story(99, [])]}
+        response = {"resumen": "Una semana con reseñas.", "oficiales": [], "comunidad": [], "mundillo": [],
+                    "galeria": [], **response}
         with patch.object(digest, "categorize", side_effect=lambda source, title: "mesa" if "another" in title else "bgs"):
-            script = digest.validate_video_script(items, candidates, {0, 1, 2, 3}, response, self.wednesday)
-        self.assertEqual([s["titular"] for s in script["noticias"]], ["Titular 0", "Titular 1", "Titular 2"])
-        self.assertEqual([s["fotos"] for s in script["noticias"]], [[0], [], [1]])
-        self.assertEqual(script["galeria"], [2])
+            return digest.validate_video_script(items, candidates, set(usable), response, self.wednesday)
+
+    def test_video_script_orders_blocks_and_keeps_unused_photos(self):
+        slide = self.slide
+        brief = lambda index: {"id": index, "tema": f"Tema {index}", "texto": f"@ana preguntó y @bob respondió {index}."}
+        script = self.validate({
+            # Repetida, fuera de los grupos oficiales (pasa al mundillo) y con una foto ya usada.
+            "oficiales": [slide(0, [2, 2, 7]), slide(0, [3]), slide(6), slide(1, [2])],
+            "comunidad": [{"titular": "Dudas de reglas", "breves": [brief(3), brief(5), brief(0)]},
+                          {"titular": "Vacía", "breves": [brief(99)]}],
+            "mundillo": [slide(4, [1]), slide(2)],
+            "galeria": [1, 3, 4, 9, 4],
+        })
+        self.assertEqual([s["titular"] for s in script["noticias"]],
+                         ["Titular 0", "Titular 1", "Dudas de reglas", "Titular 4", "Titular 2", "Titular 6"])
+        self.assertEqual([s["tipo"] for s in script["noticias"]],
+                         ["noticia", "noticia", "breves", "noticia", "noticia", "noticia"])
+        self.assertEqual([b["tema"] for b in script["noticias"][2]["breves"]], ["Tema 3", "Tema 5"])
+        self.assertEqual([s["fotos"] for s in script["noticias"]], [[0], [], [], [1], [], []])
+        self.assertEqual(script["galeria"], [2, 3])
         self.assertEqual([photo["url"] for photo in script["fotos"]],
-                         ["https://cdn.test/2.jpg", "https://cdn.test/1.jpg", "https://cdn.test/3.jpg"])
+                         [f"https://cdn.test/{n}.jpg" for n in (2, 1, 3, 4)])
         self.assertEqual(script["titulo"], digest.DIGEST_TITLE)
 
+    def test_video_script_drops_slides_beyond_the_text_budget(self):
+        slide = self.slide
+        with patch.object(digest, "VIDEO_TEXT_BUDGET", 140):  # 26 letras por diapositiva
+            script = self.validate({"oficiales": [slide(0), slide(1), slide(2), slide(3, [1])],
+                                    "mundillo": [slide(4), slide(6), slide(7)], "galeria": [0]})
+        self.assertEqual([s["titular"] for s in script["noticias"]],
+                         ["Titular 0", "Titular 1", "Titular 2", "Titular 4", "Titular 6"])
+        # La foto de la diapositiva descartada no viaja si no está en la galería.
+        self.assertEqual([photo["url"] for photo in script["fotos"]], ["https://cdn.test/0.jpg"])
+
     def test_video_script_rejects_thin_or_unaccented_answers(self):
-        items, candidates = self.video_material()
-        story = lambda index, text: {"id": index, "seccion": "BGG", "titular": "T", "texto": text, "fotos": []}
         with self.assertRaises(ValueError):
-            digest.validate_video_script(items, candidates, set(), {"resumen": "Reseñas.", "galeria": [],
-                                         "noticias": [story(0, "Ánimo."), story(1, "Ánimo.")]}, self.wednesday)
+            self.validate({"oficiales": [self.slide(0), self.slide(1)]})
         plain = "Una semana tranquila con partidas y preguntas de reglas en los foros de la comunidad"
         with self.assertRaises(ValueError):
-            digest.validate_video_script(items, candidates, set(), {"resumen": plain, "galeria": [],
-                                         "noticias": [story(n, plain) for n in range(3)]}, self.wednesday)
+            self.validate({"resumen": plain, "oficiales": [self.slide(n, text=plain) for n in range(3)]})
+
+    def test_video_scenes_fit_the_gallery_into_two_minutes(self):
+        import make_digest_video as video
+
+        photos = [{"url": f"https://cdn.test/{n}.jpg", "credito": f"@a{n}", "enlace": ""} for n in range(20)]
+        files = {photo["url"]: Path(f"/tmp/{n}.jpg") for n, photo in enumerate(photos)}
+        news = {"tipo": "noticia", "seccion": "Buried Giant", "titular": "T" * 50, "texto": "x" * 130, "fotos": [0]}
+        briefs = {"tipo": "breves", "seccion": "Comunidad", "titular": "Dudas de reglas",
+                  "breves": [{"tema": "Tema", "texto": "y" * 90}] * 3, "fotos": []}
+        script = {"titulo": "Crónicas", "fecha": "Hoy", "resumen": "Resumen.", "galeria": list(range(1, 20)),
+                  "fotos": photos, "noticias": [news] * 6 + [briefs]}
+        scenes, gallery_at = video.build_scenes(script, files)
+        total = sum(scene.seconds for scene in scenes) - sum(scene.fade for scene in scenes[1:])
+        gallery = len(scenes) - gallery_at - 2  # sin el rótulo de la galería ni el cierre
+        self.assertGreaterEqual(gallery, video.GALLERY_MIN)
+        self.assertLess(gallery, 19)
+        self.assertLessEqual(total, video.TARGET_SECONDS + 1)
+        self.assertIn("Dudas de reglas", scenes[7].overlay_html)
+        self.assertEqual(scenes[7].photos, ())
 
     def test_long_video_paragraphs_are_trimmed_at_a_sentence(self):
         text = "Primera frase completa. " * 20
@@ -658,6 +704,20 @@ class DigestTests(unittest.TestCase):
             make_digest_video.render_png("chrome", "<p>hola</p>", Path(folder) / "card.png")
         self.assertEqual(len(calls), 2)
         self.assertTrue(all(any(arg.startswith("--user-data-dir=") for arg in call) for call in calls))
+
+    def test_a_finished_screenshot_survives_a_chrome_that_hangs_on_exit(self):
+        import subprocess
+        import make_digest_video
+
+        def fake_run(command, **kwargs):
+            target = Path(next(arg for arg in command if arg.startswith("--screenshot=")).split("=", 1)[1])
+            target.write_bytes(b"\x89PNG...cuerpo" + b"\x00\x00\x00\x00IEND\xaeB`\x82")
+            raise subprocess.TimeoutExpired(command, kwargs["timeout"])
+
+        with tempfile.TemporaryDirectory() as folder, \
+                patch.object(make_digest_video.subprocess, "run", side_effect=fake_run) as run:
+            make_digest_video.render_png("chrome", "<p>hola</p>", Path(folder) / "card.png")
+        self.assertEqual(run.call_count, 1)
 
     def test_send_video_uploads_the_file_as_multipart(self):
         class Response(io.BytesIO):

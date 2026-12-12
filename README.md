@@ -309,29 +309,40 @@ anterior, hasta un máximo de catorce días.
 
 ### Vídeo de la edición
 
-Cada edición abre con un vídeo vertical (4:5, unos dos minutos) que va antes del
-texto y sustituye al álbum:
+Cada edición abre con un vídeo vertical (4:5, dos minutos como mucho) que va
+antes del texto y sustituye al álbum:
 
-1. Cabecera: título, fecha y un resumen de la semana en una o dos frases.
-2. De 5 a 10 noticias: sección, titular, un párrafo de hasta 240 caracteres y
-   sus fotos, que se encadenan con un zoom lento. Los usuarios llevan @.
-3. Galería: de 6 a 12 fotos de unos 2,8 s, con movimientos alternos y crédito.
+1. Cabecera: título, fecha y un resumen de la semana en una frase.
+2. Hasta 10 diapositivas en tres bloques:
+   - oficiales (3 o 4): Buried Giant, Cole Wehrle, Leder Games y Patrick Leder;
+   - comunidad (1 o 2): cada una agrupa 2 o 3 breves del mismo tipo (dudas de
+     reglas con su respuesta, partidas, ayudas de fans) con un titular común;
+   - mundillo (2 o 3): reseñas, análisis y vídeos de creadores y medios.
+
+   Cada noticia lleva sección, titular y una o dos frases, con sus fotos
+   encadenadas con un zoom lento; sin foto, el texto sale más grande sobre una
+   foto desenfocada de la galería. Los usuarios llevan @.
+3. Galería: de 8 a 16 fotos de los juegos, de unos 2,8 s, con movimientos
+   alternos y crédito; tantas como quepan para no pasar de dos minutos.
 4. Cierre: los enlaces están en el mensaje de abajo.
 
 Gemini escribe el guion (`write_video_script`, nivel gratuito de Flash): lee las
-novedades, con hasta ocho mensajes de cada hilo de la BGG y su autor, y mira las
-miniaturas para asignar fotos a cada noticia y elegir la galería. El script
-valida el guion (identificadores reales, fotos sin repetir, longitudes y
-tildes); si no es válido, prueba otro modelo. `make_digest_video.py` lo monta:
-Chrome sin ventana dibuja los rótulos en HTML (fondo de pergamino, serifa tipo
-Palatino) y ffmpeg anima las fotos con `perspective`, que interpola por
-fracciones de píxel para un movimiento suave, y une las escenas con fundidos.
-`digest_music.py` sintetiza la música, un folk alegre en re mayor: arpa, bajo,
-batería ligera y flauta. En la galería entra un shaker.
+novedades, con hasta ocho mensajes de cada hilo de la BGG y su autor, y mira
+hasta 40 miniaturas para asignar fotos a cada noticia y elegir la galería. El
+script valida el guion (identificadores reales, bloques, fotos sin repetir,
+longitudes y tildes) y, si el texto no cabe en unos 80 s de lectura, quita la
+última diapositiva del bloque más largo; si no es válido, prueba otro modelo.
+`make_digest_video.py` lo monta: Chrome sin ventana dibuja los rótulos en HTML
+(fondo de pergamino, serifa tipo Palatino) y ffmpeg anima las fotos con
+`perspective`, que interpola por fracciones de píxel para un movimiento suave, y
+une las escenas con fundidos. `digest_music.py` sintetiza la música a partir de
+un jingle elegido por el usuario (124 pulsaciones, do mayor, C-Am-F-G): bajo
+sintético, acordes cortos, caja de música y batería pop, alargado a 16 compases
+con variaciones. En la galería entran más charles.
 
-En Actions el montaje tarda unos minutos. El workflow instala `ffmpeg` y la
-tipografía (`fonts-urw-base35`); Chrome ya viene en el runner. Si falla el
-guion, el montaje o el envío, la edición sale como siempre: texto y álbum. Las
+En Actions la edición con vídeo tarda unos 7 minutos. El workflow instala `ffmpeg` y la
+tipografía (`fonts-urw-base35`); Chrome ya viene en el runner. Cada captura de Chrome y cada paso de ffmpeg tienen un
+límite de tiempo. Si falla el guion, el montaje o el envío, la edición sale como siempre: texto y álbum. Las
 fotos del vídeo se guardan en el historial para no repetirlas. El vídeo se activa
 con `DIGEST_VIDEO=1`, que el workflow ya define.
 

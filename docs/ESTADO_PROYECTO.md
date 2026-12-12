@@ -18,10 +18,13 @@ seguirá puliendo con la edición del miércoles 16/12, que traerá más noticia
 El 12/12/2026 el boletín pasó a llamarse **Crónicas de más allá de las Tierras
 Fronterizas** y los créditos de usuarios llevan @. En la rama
 `explora/video-resumen` está la versión en vídeo: Gemini escribe el guion
-(resumen, noticias con párrafo y fotos, galería) y Actions lo monta con ffmpeg y
-Chrome, con música sintética. Va antes del texto y sustituye al álbum. La
-maqueta quedó aprobada el 12/12/2026; falta validar el guion de Gemini con una
-vista previa antes de unirla a `main`.
+y Actions lo monta con ffmpeg y Chrome, con música sintética. Va antes del texto
+y sustituye al álbum. La maqueta quedó aprobada el 12/12/2026 y la primera vista
+previa con Gemini salió bien (7 min en Actions). Tras verla, el usuario pidió
+más chicha y como mucho dos minutos: 3-4 noticias oficiales, 1-2 diapositivas
+de breves de la comunidad agrupados, 2-3 del mundillo, galería más larga y la
+música en el estilo de su jingle. Falta validar ese formato con otra vista
+previa antes de unir la rama a `main`.
 
 La evolución acordada es traducir cartas al español y crear versiones
 tradumaquetadas de fans. El trabajo de traducción abarca **New Foundations y

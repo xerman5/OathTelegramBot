@@ -1,14 +1,19 @@
 """Música sintética para el vídeo del boletín, solo con la biblioteca estándar.
 
-Genera dos bucles WAV mono que ffmpeg repite, mezcla y reverbera:
+Parte del jingle «boardgame news» que eligió el usuario (124 pulsaciones,
+do mayor, C-Am-F-G): bajo sintético sincopado, acordes cortos de sierra a
+contratiempo, melodía de caja de música y batería pop (bombo en 1 y 3, caja y
+palmada en 2 y 4, charles en corcheas). El original dura 4 compases; aquí se
+alarga a 16 con variaciones para que el bucle no canse:
 
-- base (16 compases a 118 pulsaciones, re mayor, D-A-Bm-G): bajo en corcheas,
-  arpa, pad suave, batería ligera (bombo, palmada y shaker) y una melodía tipo
-  flauta en la primera mitad, con aire de folk alegre;
-- galería: shaker en semicorcheas y bombo extra, que entran con la galería.
+- A (compases 1-4): la melodía original;
+- A' (5-8): una respuesta más aguda;
+- puente (9-12): sin melodía, arpegio de caja de música;
+- A (13-16): la melodía original, con redoble al final para volver a empezar.
 
-Se sintetiza con tablas de onda (una vuelta de cada timbre precalculada), así
-que cada bucle se calcula en pocos segundos.
+Genera dos bucles WAV mono que ffmpeg repite y mezcla: la base y un refuerzo de
+charles (semicorcheas y abiertos a contratiempo) que entra con la galería.
+Se sintetiza con tablas de onda, así que cada bucle se calcula en pocos segundos.
 """
 
 from __future__ import annotations
@@ -20,33 +25,36 @@ from array import array
 from pathlib import Path
 
 RATE = 22050
-TEMPO = 118
+TEMPO = 124
 BEAT = 60 / TEMPO
 BAR = 4 * BEAT
 TABLE_SIZE = 4096
 
-# Un acorde por compás (notas MIDI); la segunda vuelta cierra en La para volver a empezar.
-PROGRESSION = (
-    (50, 57, 62, 66),  # D
-    (45, 57, 61, 64),  # A
-    (47, 54, 59, 62),  # Bm
-    (43, 55, 59, 62),  # G
-    (50, 57, 62, 66),  # D
-    (45, 57, 61, 64),  # A
-    (43, 55, 59, 62),  # G
-    (45, 57, 61, 64),  # A
-) * 2
-ARPEGGIO = (1, 2, 3, 2, 1, 2, 3, 2)  # índices del acorde, en corcheas
-BASS_PATTERN = (0, 0, 12, 0, 0, 12, 0, 12)  # raíz y octava, en corcheas
-# Melodía (compás, pulso, duración en pulsos, nota) para los ocho primeros compases.
-MOTIF = ((0, 1), (1, 0.5), (1.5, 0.5), (2, 1.5), (3.5, 0.5))
-MELODY_NOTES = (
-    (69, 66, 69, 74, 71), (69, 64, 69, 73, 71), (71, 66, 71, 74, 73), None,
-    (69, 66, 69, 74, 76), (76, 73, 76, 76, 73), None, None,
+# Un acorde por compás: raíz del bajo y notas de los acordes cortos.
+CHORDS = (
+    (36, (60, 64, 67)),  # C
+    (33, (57, 60, 64)),  # Am
+    (41, (53, 57, 60)),  # F
+    (43, (55, 59, 62)),  # G
 )
-MELODY_EXTRA = {3: ((0, 2, 74), (2, 1, 71), (3, 1, 67)),
-                6: ((0, 1, 74), (1, 1, 71), (2, 1, 67), (3, 1, 71)),
-                7: ((0, 3, 69),)}
+SECTIONS = ("A", "B", "puente", "A")
+STABS = (0, 1.5, 2.5, 3.5)  # pulsos de los acordes cortos
+# Bajo por compás: (pulso, duración en pulsos, salto en semitonos, intensidad).
+BASS_LINE = ((0, 0.75, 0, 1.0), (1.5, 0.5, 0, 1.0), (2, 0.75, 0, 1.0), (3, 0.35, 12, 0.77), (3.5, 0.4, 0, 1.0))
+# Melodías, compás a compás: (pulso, duración en pulsos, nota).
+MELODY_A = (
+    ((0, 0.45, 76), (0.75, 0.35, 79), (1.5, 0.55, 84), (2.5, 0.35, 83), (3, 0.65, 79)),
+    ((0, 0.35, 76), (0.5, 0.35, 79), (1, 0.5, 81), (2, 0.35, 79), (2.5, 0.75, 76)),
+    ((0, 0.35, 77), (0.5, 0.35, 81), (1, 0.5, 84), (2, 0.35, 81), (2.5, 0.75, 79)),
+    ((0, 0.35, 74), (0.5, 0.35, 79), (1, 0.5, 83), (2, 0.35, 86), (2.5, 0.9, 84)),
+)
+MELODY_B = (
+    ((0, 0.45, 79), (0.75, 0.35, 84), (1.5, 0.55, 88), (2.5, 0.35, 86), (3, 0.65, 84)),
+    ((0, 0.35, 84), (0.5, 0.35, 81), (1, 0.5, 76), (2, 0.35, 79), (2.5, 0.75, 81)),
+    ((0, 0.35, 81), (0.5, 0.35, 84), (1, 0.5, 89), (2, 0.35, 88), (2.5, 0.75, 84)),
+    ((0, 0.5, 83), (0.75, 0.35, 86), (1.5, 0.5, 83), (2, 0.35, 79), (2.5, 1.2, 79)),
+)
+ARPEGGIO = (0, 1, 2, 1, 0, 1, 2, 1)  # puente: notas del acorde en corcheas, dos octavas arriba
 
 
 def frequency(note: int) -> float:
@@ -60,90 +68,107 @@ def wavetable(harmonics: tuple[float, ...]) -> list[float]:
     return [v / peak for v in values]
 
 
-PAD = wavetable((1.0, 0.3, 0.12, 0.05))
-HARP = wavetable((1.0, 0.45, 0.2, 0.0, 0.08))
-BASS = wavetable((1.0, 0.5, 0.2, 0.1))
-FLUTE = wavetable((1.0, 0.08, 0.12, 0.02))
+# Armónicos limitados para no pasar de la frecuencia de Nyquist (11 kHz) en las notas agudas.
+SAW = wavetable(tuple(1 / k for k in range(1, 15)))
+BASS = wavetable((1.0, 0.7, 0.45, 0.3, 0.2, 0.12, 0.08))
+BELL = wavetable((1.0, 0.15, 0.0, 0.35))
 
 
 def add_note(buffer: array, start: float, seconds: float, freq: float, table: list[float], amp: float,
-             attack: float, release: float, decay: float = 0.0, vibrato: float = 0.0) -> None:
-    """Suma una nota a la mezcla; decay > 0 da un ataque pulsado (arpa, bajo) que se apaga."""
+             attack: float, release: float, decay: float = 0.0) -> None:
+    """Suma una nota a la mezcla; decay > 0 da un ataque pulsado que se apaga."""
     begin = int(start * RATE)
     count = min(int((seconds + release) * RATE), len(buffer) - begin)
     step = freq * TABLE_SIZE / RATE
     attack_n, hold_n, release_n = max(1, int(attack * RATE)), int(seconds * RATE), max(1, int(release * RATE))
     fall = math.exp(-1 / (decay * RATE)) if decay else 1.0
-    wobble = 2 * math.pi * 5.2 / RATE
     level, phase = 1.0, 0.0
     for i in range(count):
         envelope = i / attack_n if i < attack_n else 1.0
         if i >= hold_n:
             envelope *= max(0.0, 1 - (i - hold_n) / release_n)
         buffer[begin + i] += amp * envelope * level * table[int(phase) % TABLE_SIZE]
-        # El vibrato entra poco a poco, como en un instrumento de viento.
-        phase += step * (1 + vibrato * min(1.0, i / RATE / 0.4) * math.sin(wobble * i)) if vibrato else step
+        phase += step
         level *= fall
 
 
+HIT_LENGTH = {"kick": 0.3, "snare": 0.2, "clap": 0.18, "hat": 0.05, "openhat": 0.2}
+
+
 def add_hit(buffer: array, start: float, amp: float, kind: str, noise: random.Random) -> None:
-    """Percusión: bombo (tono que cae), palmada (ruido con cuerpo) o shaker (ruido agudo y corto)."""
+    """Percusión sintética: bombo, caja, palmada y charles cerrado o abierto."""
     begin = int(start * RATE)
-    length = {"kick": 0.32, "clap": 0.22, "shaker": 0.06}[kind]
     phase, previous = 0.0, 0.0
-    for i in range(min(int(length * RATE), len(buffer) - begin)):
+    for i in range(min(int(HIT_LENGTH[kind] * RATE), len(buffer) - begin)):
         t = i / RATE
         white = noise.random() * 2 - 1
         if kind == "kick":
-            phase += 2 * math.pi * (50 + 90 * math.exp(-t / 0.03)) / RATE
-            value = math.sin(phase) * math.exp(-t / 0.11)
+            phase += 2 * math.pi * (48 + 110 * math.exp(-t / 0.025)) / RATE
+            value = math.sin(phase) * math.exp(-t / 0.1)
+        elif kind == "snare":
+            phase += 2 * math.pi * 185 / RATE
+            value = white * 0.7 * math.exp(-t / 0.06) + math.sin(phase) * 0.5 * math.exp(-t / 0.03)
         elif kind == "clap":
-            phase += 2 * math.pi * 190 / RATE
-            value = (white * 0.8 + math.sin(phase) * 0.3) * math.exp(-t / 0.05)
+            # Tres golpes muy seguidos y una cola: la palmada «abierta» de la música pop.
+            burst = max((math.exp(-(t - offset) / 0.006) for offset in (0, 0.011, 0.022) if t >= offset), default=0.0)
+            value = white * (0.8 * burst + 0.35 * math.exp(-t / 0.05))
         else:
-            value = (white - previous) * 0.5 * math.exp(-t / 0.015)  # derivada: quita graves
-            previous = white
+            # Derivada del ruido: quita graves y deja el brillo del platillo.
+            value = (white - previous) * 0.5 * math.exp(-t / (0.012 if kind == "hat" else 0.07))
+        previous = white
         buffer[begin + i] += amp * value
 
 
 def base_loop() -> array:
-    seconds = len(PROGRESSION) * BAR
-    buffer = array("f", bytes(4 * int(seconds * RATE)))
+    bars = len(SECTIONS) * len(CHORDS)
+    buffer = array("f", bytes(4 * int(bars * BAR * RATE)))
     noise = random.Random(7)
-    for bar, chord in enumerate(PROGRESSION):
-        start = bar * BAR
-        for note in chord[1:]:
-            for detune in (0.997, 1.003):
-                add_note(buffer, start, BAR, frequency(note) * detune, PAD, 0.022, attack=0.25, release=0.6)
+    for bar in range(bars):
+        start, section = bar * BAR, SECTIONS[bar // len(CHORDS)]
+        root, chord = CHORDS[bar % len(CHORDS)]
+        for beat, length, jump, level in BASS_LINE:
+            add_note(buffer, start + beat * BEAT, length * BEAT, frequency(root + jump), BASS, 0.2 * level,
+                     attack=0.004, release=0.05, decay=0.3)
+        for beat in STABS:
+            for note in chord:
+                for detune in (0.996, 1.004):
+                    add_note(buffer, start + beat * BEAT, 0.28 * BEAT, frequency(note) * detune, SAW, 0.028,
+                             attack=0.004, release=0.06, decay=0.12)
+        if section == "puente":
+            for eighth, index in enumerate(ARPEGGIO):
+                add_note(buffer, start + eighth * BEAT / 2, 0.3, frequency(chord[index] + 24), BELL, 0.07,
+                         attack=0.002, release=0.3, decay=0.25)
+        else:
+            melody = MELODY_B if section == "B" else MELODY_A
+            for beat, length, note in melody[bar % len(CHORDS)]:
+                add_note(buffer, start + beat * BEAT, length * BEAT, frequency(note), BELL, 0.13,
+                         attack=0.002, release=0.25, decay=0.35)
+        # Batería: charles en corcheas, bombo en 1 y 3, caja y palmada en 2 y 4.
         for eighth in range(8):
-            at = start + eighth * BEAT / 2
-            add_note(buffer, at, BEAT * 0.4, frequency(chord[0] - 12 + BASS_PATTERN[eighth]), BASS, 0.17,
-                     attack=0.005, release=0.08, decay=0.18)
-            add_note(buffer, at, 0.6, frequency(chord[ARPEGGIO[eighth]] + 12), HARP, 0.06,
-                     attack=0.003, release=0.25, decay=0.22)
-            add_hit(buffer, at, 0.05 if eighth % 2 else 0.08, "shaker", noise)
-        for beat, kind, amp in ((0, "kick", 0.5), (1, "clap", 0.22), (1.5, "kick", 0.25), (2, "kick", 0.45),
-                                (3, "clap", 0.24)):
-            add_hit(buffer, start + beat * BEAT, amp, kind, noise)
-        # La melodía suena en la primera vuelta; la segunda deja respirar.
-        if bar < 8:
-            notes = MELODY_NOTES[bar]
-            phrase = (tuple((beat, length, note) for (beat, length), note in zip(MOTIF, notes))
-                      if notes else MELODY_EXTRA[bar])
-            for beat, length, note in phrase:
-                add_note(buffer, start + beat * BEAT, length * BEAT * 0.92, frequency(note), FLUTE, 0.11,
-                         attack=0.03, release=0.12, vibrato=0.006)
+            add_hit(buffer, start + eighth * BEAT / 2, 0.11 if eighth % 2 == 0 else 0.08, "hat", noise)
+        for beat in (0, 2):
+            add_hit(buffer, start + beat * BEAT, 0.55, "kick", noise)
+        if bar % 2:
+            add_hit(buffer, start + 3.5 * BEAT, 0.38, "kick", noise)
+        last = bar == bars - 1
+        for beat in (1, 3) if not last else (1,):
+            add_hit(buffer, start + beat * BEAT, 0.3, "snare", noise)
+            add_hit(buffer, start + beat * BEAT, 0.2, "clap", noise)
+        if last:
+            # Redoble de caja en semicorcheas, de menos a más, para volver al principio.
+            for step in range(4):
+                add_hit(buffer, start + (3 + step / 4) * BEAT, 0.16 + 0.06 * step, "snare", noise)
     return buffer
 
 
 def gallery_loop() -> array:
-    """Un compás de refuerzo para la galería: shaker en semicorcheas y bombo a contratiempo."""
+    """Un compás de refuerzo para la galería: charles en semicorcheas y abierto a contratiempo."""
     buffer = array("f", bytes(4 * int(BAR * RATE)))
     noise = random.Random(11)
     for sixteenth in range(16):
-        add_hit(buffer, sixteenth * BEAT / 4, 0.09 if sixteenth % 4 == 2 else 0.05, "shaker", noise)
-    for beat in (0.75, 2.75):
-        add_hit(buffer, beat * BEAT, 0.3, "kick", noise)
+        add_hit(buffer, sixteenth * BEAT / 4, 0.09 if sixteenth % 2 else 0.05, "hat", noise)
+    for beat in (0.5, 1.5, 2.5, 3.5):
+        add_hit(buffer, beat * BEAT, 0.12, "openhat", noise)
     return buffer
 
 

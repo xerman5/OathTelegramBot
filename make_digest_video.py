@@ -3,8 +3,10 @@
 Lee el guion de una edición en JSON y monta un MP4 vertical 4:5:
 
 1. Cabecera: título, fecha y un resumen breve de la semana.
-2. De 5 a 10 noticias: titular, párrafo y, si la hay, una imagen animada.
-3. Galería final: fotos rápidas con zoom y desplazamiento (efecto Ken Burns).
+2. Hasta 10 diapositivas: noticias (titular, texto breve y, si las hay, fotos
+   animadas) y breves de la comunidad agrupados de dos en dos o de tres en tres.
+3. Galería final: fotos con zoom y desplazamiento (efecto Ken Burns), tantas
+   como quepan para que el vídeo no pase de unos dos minutos.
 
 El guion tiene la forma que se pedirá a Gemini (ver SCRIPT_SCHEMA); por ahora
 puede escribirse a mano. Chrome sin ventana dibuja los rótulos en HTML
@@ -37,6 +39,8 @@ WIDTH, HEIGHT, FPS = 1080, 1350, 30
 PHOTO_HEIGHT = 700  # franja superior de las noticias con imagen
 READING_SPEED = 19  # caracteres por segundo, cómodo para leer en el móvil
 GALLERY_SECONDS = 2.8
+GALLERY_MIN, GALLERY_MAX = 8, 16  # fotos de la galería
+TARGET_SECONDS = 120  # la galería se acorta (hasta GALLERY_MIN) para no pasar de aquí
 PHOTO_FADE = 0.5    # fundido entre fotos de una misma noticia
 MIN_PHOTO_SECONDS = 3.0
 PAPER = "#f1e8d6"
@@ -48,26 +52,45 @@ CHROME_CANDIDATES = (
     "google-chrome", "google-chrome-stable", "chromium", "chromium-browser",
 )
 
-# Forma del guion; es la que se pedirá a Gemini como responseJsonSchema.
+# Forma de la respuesta que se pide a Gemini (responseJsonSchema); send_weekly_digestv3
+# la valida y la convierte en el guion que lee este módulo (ver build_scenes).
+NEWS_SLIDE = {
+    "type": "object",
+    "properties": {
+        "id": {"type": "integer", "description": "Índice de la novedad principal en el material"},
+        "seccion": {"type": "string", "description": "1 a 3 palabras: Buried Giant, Leder Games, Reseñas…"},
+        "titular": {"type": "string", "description": "Máximo 60 caracteres"},
+        "texto": {"type": "string", "description": "1 o 2 frases, máximo 140 caracteres; usuarios con @"},
+        "fotos": {"type": "array", "items": {"type": "integer"}, "maxItems": 4,
+                  "description": "Índices de las fotos que la ilustran, en orden; vacío si no hay"},
+    },
+    "required": ["id", "seccion", "titular", "texto", "fotos"],
+}
 SCRIPT_SCHEMA = {
     "type": "object",
     "properties": {
-        "resumen": {"type": "string", "description": "1 o 2 frases, máximo 170 caracteres"},
-        "noticias": {"type": "array", "minItems": 5, "maxItems": 10, "items": {
+        "resumen": {"type": "string", "description": "1 frase, máximo 150 caracteres"},
+        "oficiales": {"type": "array", "maxItems": 4, "items": NEWS_SLIDE},
+        "comunidad": {"type": "array", "maxItems": 2, "items": {
             "type": "object",
             "properties": {
-                "id": {"type": "integer", "description": "Índice de la novedad en el material"},
-                "seccion": {"type": "string", "description": "Dónde ocurrió: BGG, Bluesky, Buried Giant…"},
-                "titular": {"type": "string", "description": "Máximo 70 caracteres"},
-                "texto": {"type": "string", "description": "Párrafo de 2 o 3 frases, máximo 240 caracteres; usuarios con @"},
-                "fotos": {"type": "array", "items": {"type": "integer"}, "maxItems": 4,
-                          "description": "Índices de las fotos que la ilustran, en orden; vacío si no hay"},
+                "titular": {"type": "string", "description": "Titular común, máximo 50 caracteres"},
+                "breves": {"type": "array", "minItems": 2, "maxItems": 3, "items": {
+                    "type": "object",
+                    "properties": {
+                        "id": {"type": "integer"},
+                        "tema": {"type": "string", "description": "Máximo 30 caracteres"},
+                        "texto": {"type": "string", "description": "1 frase, máximo 100 caracteres; usuarios con @"},
+                    },
+                    "required": ["id", "tema", "texto"],
+                }},
             },
-            "required": ["id", "seccion", "titular", "texto", "fotos"],
+            "required": ["titular", "breves"],
         }},
-        "galeria": {"type": "array", "items": {"type": "integer"}, "maxItems": 16},
+        "mundillo": {"type": "array", "maxItems": 3, "items": NEWS_SLIDE},
+        "galeria": {"type": "array", "items": {"type": "integer"}, "maxItems": GALLERY_MAX},
     },
-    "required": ["resumen", "noticias", "galeria"],
+    "required": ["resumen", "oficiales", "comunidad", "mundillo", "galeria"],
 }
 
 # Estilo común de los rótulos: pergamino, tinta oscura, óxido y serifa.
@@ -86,8 +109,15 @@ body {{ font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "P052", "
           background: radial-gradient(ellipse at 35% 25%, #f8f2e4, {PAPER} 55%, #e2d3b4 100%); }}
 .bg {{ position: absolute; inset: -60px; background-size: cover; background-position: center;
        filter: blur(30px) saturate(0.7); opacity: 0.22; }}
+.bg.strong {{ opacity: 0.4; }}
 .headline {{ font-size: 58px; line-height: 1.12; font-weight: 600; }}
 .body {{ font-size: 40px; line-height: 1.42; color: #3d3326; }}
+.solo .headline {{ font-size: 68px; }}
+.solo .body {{ font-size: 46px; }}
+.brief {{ margin-top: 34px; }}
+.brief .topic {{ font-size: 30px; letter-spacing: 3px; text-transform: uppercase; color: #9a3f1c;
+                 margin-bottom: 6px; }}
+.brief .body {{ font-size: 40px; line-height: 1.36; }}
 """
 
 # Movimientos de cámara (zoom, posición horizontal y vertical del encuadre,
@@ -123,11 +153,12 @@ def page(body: str) -> str:
     return f"<!DOCTYPE html><html><head><meta charset='utf-8'><style>{BASE_CSS}</style></head><body>{body}</body></html>"
 
 
-def background(photo: Path | None) -> str:
-    """Pergamino con un eco muy tenue de la foto de la semana."""
+def background(photo: Path | None, strong: bool = False) -> str:
+    """Pergamino con un eco de una foto de la semana (más visible en las tarjetas sin foto)."""
     if photo is None:
         return "<div class='paper'></div>"
-    return (f"<div class='paper'></div><div class='bg' style=\"background-image:url('{photo.as_uri()}')\"></div>"
+    return (f"<div class='paper'></div><div class='bg{' strong' if strong else ''}' "
+            f"style=\"background-image:url('{photo.as_uri()}')\"></div>"
             "<div class='paper' style='opacity:.45'></div>")
 
 
@@ -148,12 +179,34 @@ def story_html(section: str, headline: str, text: str, number: int, total: int, 
     content = (f"<div class='kicker'>{kicker}</div><div class='headline' style='margin:22px 0 26px'>"
                f"{html.escape(headline)}</div><div class='body'>{html.escape(text)}</div>")
     if not with_photo:
-        return page(f"{background(photo)}<div class='card'>{content}</div>")
+        # Sin foto: texto más grande y centrado sobre una foto desenfocada.
+        return page(f"{background(photo, strong=True)}<div class='card solo'>{content}</div>")
     # Franja de la foto transparente arriba; panel de texto opaco abajo.
     return page(f"""
 <div style='position:absolute; left:0; right:0; top:{PHOTO_HEIGHT - 90}px; bottom:0;
             background:linear-gradient(to bottom, rgba(241,232,214,0), {PAPER} 90px)'></div>
 <div style='position:absolute; left:84px; right:84px; top:{PHOTO_HEIGHT - 10}px'>{content}</div>""")
+
+
+def briefs_html(section: str, headline: str, briefs: list[dict], number: int, total: int,
+                photo: Path | None) -> str:
+    """Varios breves de la comunidad en una tarjeta: tema en versalitas y una frase."""
+    items = "".join(f"<div class='brief'><div class='topic'>{html.escape(brief['tema'])}</div>"
+                    f"<div class='body'>{html.escape(brief['texto'])}</div></div>" for brief in briefs)
+    return page(f"""{background(photo, strong=True)}
+<div class='card'>
+  <div class='kicker'>{number}/{total} · {html.escape(section)}</div>
+  <div class='headline' style='margin:22px 0 4px'>{html.escape(headline)}</div>
+  {items}
+</div>""")
+
+
+def slide_seconds(slide: dict) -> float:
+    """Tiempo de lectura de una diapositiva."""
+    if slide.get("tipo") == "breves":
+        letters = len(slide["titular"]) + sum(len(b["tema"]) + len(b["texto"]) for b in slide["breves"])
+        return 1.5 + letters / READING_SPEED
+    return 1.0 + (len(slide["titular"]) + len(slide["texto"])) / READING_SPEED
 
 
 def gallery_title_html(photo: Path | None) -> str:
@@ -195,9 +248,10 @@ def download(url: str, folder: Path, name: str) -> Path | None:
 def render_png(chrome: str, markup: str, target: Path) -> None:
     source = target.with_suffix(".html")
     source.write_text(markup, encoding="utf-8")
-    # Chrome headless a veces se queda colgado sin terminar: perfil propio,
-    # límite de tiempo y un segundo intento antes de abandonar el vídeo.
+    # Chrome headless a veces se queda colgado: perfil propio, límite de tiempo y un
+    # segundo intento. Si se cuelga al cerrar, la captura ya está escrita y sirve.
     for attempt in range(CHROME_ATTEMPTS):
+        target.unlink(missing_ok=True)
         with tempfile.TemporaryDirectory(prefix="chrome-") as profile:
             try:
                 subprocess.run(
@@ -208,8 +262,20 @@ def render_png(chrome: str, markup: str, target: Path) -> None:
                     check=True, capture_output=True, timeout=CHROME_TIMEOUT)
                 return
             except subprocess.TimeoutExpired:
+                if png_complete(target):
+                    return
                 if attempt == CHROME_ATTEMPTS - 1:
                     raise
+
+
+def png_complete(path: Path) -> bool:
+    """Un PNG entero termina con el bloque IEND."""
+    try:
+        with path.open("rb") as handle:
+            handle.seek(-12, os.SEEK_END)
+            return handle.read(12)[4:8] == b"IEND"
+    except OSError:
+        return False
 
 
 def camera(motion: int, zoom: float, frames: int) -> str:
@@ -277,8 +343,8 @@ def render_scene(scene: Scene, overlay: Path, target: Path) -> None:
 def music_graph(first_input: int, total: float, gallery_start: float | None) -> str:
     """Base en bucle con algo de sala; el refuerzo de percusión entra con la galería."""
     base, drums = f"[{first_input}:a]", f"[{first_input + 1}:a]"
-    graph = (f"{base}atrim=0:{total:.3f},lowpass=f=7000,"
-             f"aecho=0.85:0.6:45|95:0.18|0.10,volume=0.6[base]")
+    graph = (f"{base}atrim=0:{total:.3f},"
+             f"aecho=0.85:0.7:60|120:0.12|0.06,volume=0.6[base]")
     if gallery_start is None or gallery_start >= total:
         mix = "[base]anull[mix]"
     else:
@@ -326,25 +392,37 @@ def build_scenes(script: dict, files: dict[str, Path | None]) -> tuple[list[Scen
     photos = script["fotos"]
     usable = [i for i, p in enumerate(photos) if files.get(p["url"])]
     backdrop = files[photos[usable[0]]["url"]] if usable else None
+    gallery = [i for i in script["galeria"] if i in usable]
+    # Las tarjetas sin foto se apoyan en fotos de la galería, una distinta cada vez.
+    echoes = [files[photos[i]["url"]] for i in gallery] or [backdrop]
     scenes = [Scene(max(4.0, 0.5 + len(script["resumen"]) / READING_SPEED),
                     cover_html(script["titulo"], script["fecha"], script["resumen"], backdrop))]
-    stories = script["noticias"]
-    for number, story in enumerate(stories, 1):
-        seconds = 1.0 + (len(story["titular"]) + len(story["texto"])) / READING_SPEED
+    slides = script["noticias"]
+    for number, slide in enumerate(slides, 1):
+        seconds = slide_seconds(slide)
+        echo = echoes[(number - 1) % len(echoes)]
+        if slide.get("tipo") == "breves":
+            scenes.append(Scene(seconds, briefs_html(slide["seccion"], slide["titular"], slide["breves"], number,
+                                                     len(slides), echo)))
+            continue
         # Cada foto necesita unos segundos en pantalla para lucir.
         room = max(1, int((seconds - PHOTO_FADE) // (MIN_PHOTO_SECONDS - PHOTO_FADE)))
-        shots = tuple(files[photos[i]["url"]] for i in story["fotos"] if i in usable)[:room]
-        scenes.append(Scene(seconds, story_html(story["seccion"], story["titular"], story["texto"], number,
-                                                len(stories), bool(shots), backdrop),
+        shots = tuple(files[photos[i]["url"]] for i in slide["fotos"] if i in usable)[:room]
+        scenes.append(Scene(seconds, story_html(slide["seccion"], slide["titular"], slide["texto"], number,
+                                                len(slides), bool(shots), echo),
                             shots, box_height=PHOTO_HEIGHT, motion=number, zoom=0.08))
-    gallery = [i for i in script["galeria"] if i in usable]
+    closing = Scene(2.5, closing_html(script["titulo"], backdrop))
+    # La galería ocupa el tiempo que queda hasta TARGET_SECONDS, entre GALLERY_MIN y GALLERY_MAX fotos.
+    used = sum(scene.seconds - scene.fade for scene in scenes[1:]) + scenes[0].seconds + closing.seconds
+    room = int((TARGET_SECONDS - used - 1.2) // (GALLERY_SECONDS - 0.35))
+    gallery = gallery[:max(GALLERY_MIN, min(GALLERY_MAX, room))]
     if gallery:
         gallery_scene = len(scenes)
         scenes.append(Scene(1.2, gallery_title_html(files[photos[gallery[0]]["url"]])))
         for turn, index in enumerate(gallery):
             scenes.append(Scene(GALLERY_SECONDS, gallery_overlay_html(photos[index]["credito"]),
                                 (files[photos[index]["url"]],), motion=turn, zoom=0.16, fade=0.35))
-    scenes.append(Scene(2.5, closing_html(script["titulo"], backdrop)))
+    scenes.append(closing)
     return scenes, (gallery_scene if gallery else None)
 
 
