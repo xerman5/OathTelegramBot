@@ -427,14 +427,16 @@ def select_items(items: list[NewsItem], start: datetime, end: datetime, history:
 
 
 def limit_mesa(items: list[NewsItem]) -> list[NewsItem]:
-    """Recorta los candidatos de otros juegos: variedad de creadores y sin Shorts."""
+    """Quita los Shorts de YouTube y recorta los candidatos de otros juegos para variar de creador."""
     per_source: dict[str, int] = {}
     kept = []
     for item in sorted(items, key=lambda item: item.published, reverse=True):
+        if "/shorts/" in item.link:
+            continue
         if item.category != "mesa":
             kept.append(item)
             continue
-        if "/shorts/" in item.link or per_source.get(item.source.name, 0) >= MESA_PER_SOURCE:
+        if per_source.get(item.source.name, 0) >= MESA_PER_SOURCE:
             continue
         if sum(1 for other in kept if other.category == "mesa") >= MESA_CANDIDATES:
             continue

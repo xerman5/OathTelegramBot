@@ -248,9 +248,11 @@ class DigestTests(unittest.TestCase):
                  for n in range(6)]
         items.append(self.news(self.creator, "Corto", "https://www.youtube.com/shorts/x"))
         items.append(self.news(self.creator, "Reseña de Arcs", "https://example.test/arcs"))
+        items.append(self.news(self.creator, "Organizadores para Oath", "https://www.youtube.com/shorts/oath"))
         kept = digest.limit_mesa(items)
         self.assertEqual(sum(i.category == "mesa" for i in kept), digest.MESA_PER_SOURCE)
         self.assertIn("https://example.test/arcs", [i.link for i in kept])
+        self.assertFalse(any("/shorts/" in i.link for i in kept))
 
     def test_gemini_ids_must_match_their_section(self):
         items = [self.news(self.official, "Oath news", "https://example.test/a"),
