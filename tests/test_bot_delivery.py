@@ -1,3 +1,4 @@
+import io
 import json
 import tempfile
 import unittest
@@ -192,6 +193,45 @@ class DigestTests(unittest.TestCase):
         self.assertEqual((review.link, review.category), ("https://boardgamegeek.com/thread/2", "bgg"))
         self.assertTrue(review.excerpt.startswith("Hilo nuevo. 2 mensajes nuevos."))
         self.assertEqual(len(grouped), 5)
+
+    def test_youtube_search_keeps_our_games_and_hides_the_key(self):
+        response = json.dumps({"items": [
+            {"id": {"videoId": "a1"}, "snippet": {"title": "Oath New Foundations &#39;review&#39;", "channelTitle": "Canal",
+                                                  "publishedAt": "2026-12-14T10:00:00Z", "description": "d"}},
+            {"id": {"videoId": "b2"}, "snippet": {"title": "How to root tomatoes", "channelTitle": "Huerto",
+                                                  "publishedAt": "2026-12-14T10:00:00Z"}},
+            {"id": {"videoId": "c3"}, "snippet": {"title": "Arcs in 60 seconds #shorts", "channelTitle": "X",
+                                                  "publishedAt": "2026-12-14T10:00:00Z"}},
+        ]}).encode()
+        opened = []
+
+        class Response(io.BytesIO):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+        def fake_urlopen(request, timeout):
+            opened.append(request)
+            return Response(response)
+
+        with patch.object(digest, "YOUTUBE_QUERIES", ("Oath board game",)), patch.object(digest.urllib.request, "urlopen", fake_urlopen):
+            items = digest.search_youtube("secret", self.wednesday, self.sunday)
+        self.assertEqual([(i.title, i.link, i.source.name, i.category) for i in items],
+                         [("Oath New Foundations 'review'", "https://www.youtube.com/watch?v=a1", "Canal", "creator")])
+        self.assertNotIn("secret", opened[0].full_url)
+        self.assertEqual(opened[0].get_header("X-goog-api-key"), "secret")
+
+    def test_youtube_api_data_is_pruned_after_thirty_days(self):
+        old, recent = self.sunday - timedelta(days=31), self.sunday - timedelta(days=7)
+        history = [
+            {"cutoff": old.isoformat(), "items": [{"title": "v", "link": "l", "origin": "youtube_api"}, {"title": "rss", "link": "r"}]},
+            {"cutoff": recent.isoformat(), "items": [{"title": "v", "link": "l", "origin": "youtube_api"}]},
+        ]
+        pruned = digest.prune_history(history, self.sunday)
+        self.assertEqual(pruned[0]["items"], [{"title": "rss", "link": "r"}])
+        self.assertEqual(len(pruned[1]["items"]), 1)
 
     def test_adjacent_windows_and_cross_source_republishing(self):
         old = self.news(self.official, "Other Oath news", "https://example.test/old", published=self.wednesday - timedelta(seconds=1))

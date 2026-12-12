@@ -64,6 +64,14 @@ BGG_POST_TITLE = re.compile(r"^(Review|Session): (.+?):: (.+)$")  # Reseñas e i
 BGG_POST_LABELS = {"Review": "Reseña", "Session": "Partida"}
 BGG_SKIPPED_FORUMS = re.compile(r"^(?:Find Players|Trades|Marketplace|Sales)", re.IGNORECASE)
 LEDER_LIMIT = 2  # Noticias de Leder sin Root, Ahoy ni Vast, dentro de 🦊
+YOUTUBE_SEARCH = "https://www.googleapis.com/youtube/v3/search"
+# Búsquedas fijas en la API de YouTube (100 unidades cada una; la cuota gratuita es de 10.000 al día).
+YOUTUBE_QUERIES = (
+    "Oath New Foundations", "Oath board game", "Arcs board game", "John Company board game",
+    "Pax Pamir board game", "Molly House board game", "An Infamous Traffic", "Root board game",
+    "Ahoy board game", "Vast board game Leder", "Oath juego de mesa", "Arcs juego de mesa", "Root juego de mesa",
+)
+YOUTUBE_RETENTION_DAYS = 30  # Las políticas de la API obligan a borrar títulos y canales a los 30 días
 MESA_LIMIT = 5
 MESA_PER_SOURCE = 3
 MESA_CANDIDATES = 60
@@ -100,6 +108,7 @@ def categorize(source: Source, title: str) -> str:
         return "radar" if RADAR_GAMES.search(f"{source.name} {title}") else "leder"
     if source.group == "bgg":
         return "bgg"
+    # creator y youtube (búsqueda por tema en la API de YouTube).
     return "creator" if TIER_A.search(title) or TIER_B.search(title) else "mesa"
 
 
@@ -222,6 +231,44 @@ def fetch_bluesky(source: Source) -> list[NewsItem]:
         if item:
             items.append(item)
     return items
+
+
+def search_youtube(api_key: str, start: datetime, end: datetime) -> list[NewsItem]:
+    """Busca vídeos de la ventana por tema; solo conserva los que nombran nuestros juegos."""
+    items = []
+    for query in YOUTUBE_QUERIES:
+        params = urllib.parse.urlencode({
+            "part": "snippet", "type": "video", "order": "date", "maxResults": 15, "q": query,
+            "publishedAfter": start.strftime("%Y-%m-%dT%H:%M:%SZ"), "publishedBefore": end.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        })
+        # La clave va en una cabecera para que nunca aparezca en una URL registrada.
+        request = urllib.request.Request(f"{YOUTUBE_SEARCH}?{params}", headers={"X-Goog-Api-Key": api_key})
+        try:
+            with urllib.request.urlopen(request, timeout=20) as response:
+                results = json.load(response)["items"]
+        except (OSError, ValueError, KeyError) as error:
+            log.warning("Falló la búsqueda de YouTube «%s» (%s %s).", query, type(error).__name__, getattr(error, "code", ""))
+            continue
+        for result in results:
+            snippet, video_id = result.get("snippet", {}), result.get("id", {}).get("videoId", "")
+            title = clean_text(snippet.get("title", ""))
+            if not video_id or "#short" in title.casefold() or not (TIER_A.search(title) or TIER_B.search(title)):
+                continue
+            source = Source(clean_text(snippet.get("channelTitle", "")) or "YouTube", "youtube", lang=snippet.get("defaultAudioLanguage", ""))
+            item = make_item(source, title, f"https://www.youtube.com/watch?v={video_id}",
+                             snippet.get("publishedAt", ""), snippet.get("description", ""))
+            if item:
+                items.append(item)
+    return items
+
+
+def prune_history(history: list[dict], now: datetime) -> list[dict]:
+    """Borra de las ediciones antiguas los datos obtenidos con la API de YouTube."""
+    limit = now - timedelta(days=YOUTUBE_RETENTION_DAYS)
+    for edition in history:
+        if datetime.fromisoformat(edition["cutoff"]) < limit:
+            edition["items"] = [item for item in edition["items"] if item.get("origin") != "youtube_api"]
+    return history
 
 
 def fetch_source(source: Source) -> list[NewsItem] | None:
@@ -477,7 +524,10 @@ def build_message(items: list[NewsItem], featured: list[tuple[int, str, str]], m
                 video = "🎦 " if "youtube.com" in item.link or "youtu.be" in item.link else ""
                 author = f" <i>({html.escape(item.source.name)})</i>" if section == "creator" else ""
                 lines.append(f"• {video}{item_link(item, title)}{author} — {html.escape(summary)}")
-                published.append({"section": section, "title": item.title, "link": item.link, "summary": summary})
+                entry = {"section": section, "title": item.title, "link": item.link, "summary": summary}
+                if item.source.group == "youtube":
+                    entry["origin"] = "youtube_api"
+                published.append(entry)
         if mesa_entries:
             lines.extend(("", "🎲 <b>También en la mesa</b>", " · ".join(item_link(item, label) for item, label in mesa_entries)))
             published.extend({"section": "mesa", "title": item.title, "link": item.link, "summary": label}
@@ -536,6 +586,14 @@ def main() -> None:
     if all(feed is None for feed in feeds):
         sys.exit("Todas las fuentes del resumen fallaron.")
     in_window = [item for feed in feeds if feed for item in feed if start <= item.published < cutoff]
+    youtube_key = os.environ.get("YOUTUBE_API_KEY", "")
+    if youtube_key:
+        # Después de los feeds: si un vídeo ya llegó por RSS, gana la fuente conocida.
+        found = search_youtube(youtube_key, start, cutoff)
+        known = {source.name for source in sources}
+        new_channels = sorted({item.source.name for item in found} - known)
+        log.info("YouTube: %s vídeos por tema; canales fuera de la lista: %s.", len(found), ", ".join(new_channels) or "ninguno")
+        in_window.extend(item for item in found if start <= item.published < cutoff)
     items = limit_mesa(select_items(group_bgg(in_window), start, cutoff, history))
     counts = {category: sum(item.category == category for item in items)
               for category in ("bgs", "radar", "leder", "creator", "bgg", "mesa")}
@@ -557,6 +615,7 @@ def main() -> None:
         sys.exit(f"No se pudo publicar el resumen ({type(error).__name__}).")
 
     history.append({"cutoff": cutoff.isoformat(), "items": published})
+    history = prune_history(history, datetime.now(timezone.utc))
     temporary_history = HISTORY_FILE.with_suffix(".tmp")
     temporary_history.write_text(json.dumps(history, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     temporary_history.replace(HISTORY_FILE)

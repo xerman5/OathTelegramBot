@@ -63,7 +63,7 @@ assets/                    ← transcripciones automáticas de vídeos de 2Tomat
 | --- | --- |
 | Generador | Exporta las 330 cartas de base y Denizen Pack, 108 con `legacy_id`. |
 | Carta del día | Pool de 255 cartas de New Foundations (162 del base conservadas, 33 habitantes de NF y 60 caras de edificios), sin sitios ni reliquias. Imagen montada y traducción desde el repositorio privado. |
-| Noticias de las Tierras Fronterizas | Edición semanal con 57 fuentes (12 de BGG) y cinco secciones. Vista previa remota con Gemini comprobada. |
+| Noticias de las Tierras Fronterizas | Edición semanal con 58 fuentes (13 de BGG), búsqueda opcional en YouTube y cinco secciones. Vista previa remota con Gemini comprobada. |
 | Preparación del español | Esquema en los JSON y 408 propuestas terminológicas. Las 300 traducciones siguen vacías. |
 | GitHub Actions | Llave de despliegue de solo lectura y secreto configurados. Falta comprobar la primera ejecución remota. |
 
@@ -165,6 +165,7 @@ En tu repo: **Settings → Secrets and variables → Actions → New repository 
 | `TELEGRAM_CHAT_ID`    | `@tu_canal` o `-1001234567890` |
 | `TELEGRAM_THREAD_ID`  | ID del tema del grupo, opcional |
 | `GEMINI_API_KEY`      | Clave de Gemini, necesaria para el resumen semanal |
+| `YOUTUBE_API_KEY`     | Opcional. Clave de YouTube Data API v3 para buscar vídeos por tema en el resumen |
 
 No imprimas credenciales ni URLs que las contengan en los logs.
 
@@ -250,7 +251,14 @@ Unas palabras clave fijas del script reparten cada novedad en su sección:
 | 💬 En la BGG | Los hilos, reseñas y partidas más interesantes de BoardGameGeek. |
 | 🎲 También en la mesa | De 4 a 5 enlaces breves a piezas de creadores sobre otros juegos. |
 
-Gemini (`gemini-3.8-flash`, con `gemini-3.6-flash` de respaldo) solo elige y
+Con `YOUTUBE_API_KEY`, el script hace además 13 búsquedas fijas en la API de
+YouTube (unas 1.300 unidades por edición, de 10.000 gratuitas al día) y añade a
+🎙️ los vídeos de la semana que nombran nuestros juegos, de cualquier canal. El
+registro lista los canales encontrados que no están en `digest_sources.json`,
+para añadir los buenos. Por las políticas de la API, el historial borra esos
+vídeos a los 30 días.
+
+Gemini (`gemini-3.8-flash`, con `gemini-3.6-flash` y `gemini-3.5-flash-lite` de respaldo) solo elige y
 resume lo que el script ha leído; no usa la búsqueda de Google, cuyas condiciones
 no permiten republicar sus resultados. El script valida que cada elección exista
 y pertenezca a su sección. Si no hay noticias principales, la edición sale igual

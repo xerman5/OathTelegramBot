@@ -41,6 +41,7 @@ jobs:
           TELEGRAM_CHAT_ID:   ${{ secrets.TELEGRAM_CHAT_ID }}
           TELEGRAM_THREAD_ID: ${{ secrets.TELEGRAM_THREAD_ID }}
           GEMINI_API_KEY:     ${{ secrets.GEMINI_API_KEY }}
+          YOUTUBE_API_KEY:    ${{ secrets.YOUTUBE_API_KEY }}
           PREVIEW:            ${{ inputs.preview && 'true' || 'false' }}
         run: |
           if [ "$PREVIEW" = "true" ]; then
