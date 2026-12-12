@@ -246,7 +246,8 @@ editan sin tocar el código. Cada una pertenece a un grupo:
 - `artist`: cuentas que solo aportan fotos al álbum, sin noticias (el Bluesky de Kyle Ferrin).
 
 La edición abre con una crónica de la semana escrita por Gemini (un párrafo de
-3 a 5 frases, solo con hechos del material) y sigue con el listado por secciones:
+3 a 5 frases, solo con hechos del material; si llega sin tildes ni eñes, se pide
+a otro modelo) y sigue con el listado por secciones:
 cada entrada es solo un titular enlazado, sin resumen, para que el mensaje sea
 compacto. Unas palabras clave fijas del script reparten cada novedad en su sección:
 
@@ -282,7 +283,10 @@ YouTube (unas 1.300 unidades por edición, de 10.000 gratuitas al día) y añade
 Creadores los vídeos de la semana que nombran nuestros juegos, de cualquier canal. El
 registro lista los canales encontrados que no están en `digest_sources.json`,
 para añadir los buenos. Por las políticas de la API, el historial borra esos
-vídeos a los 30 días.
+vídeos a los 30 días. La cuota da para unas siete ejecuciones al día: solo se
+agota con muchas pruebas seguidas, y entonces el script deja de buscar y la
+edición sale con los vídeos de los feeds. La cuota se renueva a medianoche
+de California.
 
 Gemini (`gemini-3.8-flash`, con `gemini-3.6-flash` y `gemini-3.5-flash-lite` de respaldo) solo elige y
 resume lo que el script ha leído; no usa la búsqueda de Google, cuyas condiciones
