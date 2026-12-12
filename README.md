@@ -194,9 +194,11 @@ Para ajustarlo edita `.github/workflows/daily_card.yml`:
 ```
 
 **Noticias de las Tierras Fronterizas** se ejecuta los **miércoles a las
-16:23 UTC** (17:23 en invierno y 18:23 en verano en España peninsular).
+08:41 UTC** (09:41 en invierno y 10:41 en verano en España peninsular).
 Ambos workflows admiten ejecución manual desde Actions. GitHub puede retrasar
-varias horas las ejecuciones programadas.
+las ejecuciones programadas, sobre todo a las horas en punto y por la tarde en
+Europa; por eso el resumen usa un minuto impar y la mañana. Los registros de
+Actions se conservan 30 días (lo exigen las políticas de la API de YouTube).
 
 ## Carta del día: pool y recursos privados
 

@@ -112,8 +112,8 @@ class DailyCardTests(unittest.TestCase):
 
 class DigestTests(unittest.TestCase):
     def setUp(self):
-        self.wednesday = datetime(2026, 12, 9, 16, 23, tzinfo=timezone.utc)
-        self.sunday = datetime(2026, 12, 16, 16, 23, tzinfo=timezone.utc)  # Miércoles siguiente
+        self.wednesday = datetime(2026, 12, 9, 8, 41, tzinfo=timezone.utc)
+        self.sunday = datetime(2026, 12, 16, 8, 41, tzinfo=timezone.utc)  # Miércoles siguiente
         self.official = digest.Source("Blog de Buried Giant", "official", "https://example.test/feed")
         self.creator = digest.Source("Misut Meeple", "creator", "https://example.test/misut", lang="es")
         self.leder = digest.Source("Blog de Leder Games", "leder", "https://example.test/leder")

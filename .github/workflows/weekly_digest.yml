@@ -5,9 +5,10 @@
 name: Noticias de las Tierras Fronterizas
 
 on:
-  # Miércoles a las 16:23 UTC (17:23 CET / 18:23 CEST).
+  # Miércoles a las 08:41 UTC (09:41 CET / 10:41 CEST): lejos de las horas en punto
+  # y de la tarde europea, cuando más se retrasan las ejecuciones programadas.
   schedule:
-    - cron: "23 16 * * 3"
+    - cron: "41 8 * * 3"
 
   workflow_dispatch:
     inputs:
