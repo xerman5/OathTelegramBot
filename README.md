@@ -9,7 +9,7 @@ El proyecto tiene tres partes:
 2. **Publicar una carta diaria de New Foundations** con imagen, texto y símbolos convertidos a emojis.
    La selección es determinista según la fecha y no repite carta hasta recorrer
    todo el pool.
-3. **Publicar Noticias de las Tierras Fronterizas** una vez por semana:
+3. **Publicar Crónicas de más allá de las Tierras Fronterizas** una vez por semana:
    Buried Giant y los juegos de Cole Wehrle primero, Root, Ahoy y Vast siempre en
    el radar, lo que publican los creadores, lo más animado de BoardGameGeek y una
    selección de piezas sobre otros juegos. Gemini elige y resume en español el material leído de los feeds.
@@ -63,7 +63,7 @@ assets/                    ← transcripciones automáticas de vídeos de 2Tomat
 | --- | --- |
 | Generador | Exporta las 330 cartas de base y Denizen Pack, 108 con `legacy_id`. |
 | Carta del día | Pool de 255 cartas de New Foundations (162 del base conservadas, 33 habitantes de NF y 60 caras de edificios), sin sitios ni reliquias. Imagen montada y traducción desde el repositorio privado. |
-| Noticias de las Tierras Fronterizas | Edición semanal con 58 fuentes (13 de BGG), búsqueda opcional en YouTube y cinco secciones. Vista previa remota con Gemini comprobada. |
+| Crónicas de más allá de las Tierras Fronterizas | Edición semanal con 58 fuentes (13 de BGG), búsqueda opcional en YouTube y cinco secciones. Vista previa remota con Gemini comprobada. |
 | Preparación del español | Esquema en los JSON y 408 propuestas terminológicas. Las 300 traducciones siguen vacías. |
 | GitHub Actions | Llave de despliegue de solo lectura y secreto configurados. Falta comprobar la primera ejecución remota. |
 
@@ -193,7 +193,7 @@ Para ajustarlo edita `.github/workflows/daily_card.yml`:
 - cron: "0 7 * * *"
 ```
 
-**Noticias de las Tierras Fronterizas** se ejecuta los **miércoles a las
+**Crónicas de más allá de las Tierras Fronterizas** se ejecuta los **miércoles a las
 08:41 UTC** (09:41 en invierno y 10:41 en verano en España peninsular).
 Ambos workflows admiten ejecución manual desde Actions. GitHub puede retrasar
 las ejecuciones programadas, sobre todo a las horas en punto y por la tarde en
@@ -231,7 +231,7 @@ traducción, solo el ID y el nombre inglés.
 
 Sin traducción disponible, el comentario sale en inglés.
 
-## Noticias de las Tierras Fronterizas
+## Crónicas de más allá de las Tierras Fronterizas
 
 Las fuentes están en `digest_sources.json` (RSS/Atom, Bluesky y Backerkit) y se
 editan sin tocar el código. Cada una pertenece a un grupo:
@@ -262,7 +262,8 @@ compacto. Unas palabras clave fijas del script reparten cada novedad en su secci
 | También en la mesa | De 4 a 5 enlaces breves a piezas de creadores sobre otros juegos. |
 
 El mensaje no lleva emojis. Tras él va un álbum, «Imágenes de la semana», con
-hasta cuatro fotos. Las candidatas, como mucho 32 y dos por publicación, salen por
+hasta cuatro fotos; cada una lleva su enlace y su crédito, con @ delante cuando es
+de un usuario («@pxlcrow en Bluesky», «@catforscale en la BGG»). Las candidatas, como mucho 32 y dos por publicación, salen por
 este orden de:
 
 1. las cuentas oficiales: Bluesky de Buried Giant, Cole Wehrle y Leder, e imágenes
