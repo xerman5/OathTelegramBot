@@ -254,7 +254,9 @@ def search_youtube(api_key: str, start: datetime, end: datetime) -> list[NewsIte
             title = clean_text(snippet.get("title", ""))
             if not video_id or "#short" in title.casefold() or not (TIER_A.search(title) or TIER_B.search(title)):
                 continue
-            source = Source(clean_text(snippet.get("channelTitle", "")) or "YouTube", "youtube", lang=snippet.get("defaultAudioLanguage", ""))
+            channel_feed = f"https://www.youtube.com/feeds/videos.xml?channel_id={snippet.get('channelId', '')}"
+            source = Source(clean_text(snippet.get("channelTitle", "")) or "YouTube", "youtube", channel_feed,
+                            lang=snippet.get("defaultAudioLanguage", ""))
             item = make_item(source, title, f"https://www.youtube.com/watch?v={video_id}",
                              snippet.get("publishedAt", ""), snippet.get("description", ""))
             if item:
@@ -590,9 +592,15 @@ def main() -> None:
     if youtube_key:
         # Después de los feeds: si un vídeo ya llegó por RSS, gana la fuente conocida.
         found = search_youtube(youtube_key, start, cutoff)
-        known = {source.name for source in sources}
-        new_channels = sorted({item.source.name for item in found} - known)
-        log.info("YouTube: %s vídeos por tema; canales fuera de la lista: %s.", len(found), ", ".join(new_channels) or "ninguno")
+        known = {source.url for source in sources}
+        new_channels: dict[str, list[NewsItem]] = {}
+        for item in found:
+            if item.source.url not in known:
+                new_channels.setdefault(item.source.url, []).append(item)
+        log.info("YouTube: %s vídeos por tema, %s canales fuera de la lista.", len(found), len(new_channels))
+        # Para curar la lista: feed listo para digest_sources.json y qué vídeos lo trajeron.
+        for feed, videos in sorted(new_channels.items(), key=lambda entry: -len(entry[1])):
+            log.info("  Canal nuevo: %s | %s | %s", videos[0].source.name, feed, " · ".join(video.title[:70] for video in videos[:3]))
         in_window.extend(item for item in found if start <= item.published < cutoff)
     items = limit_mesa(select_items(group_bgg(in_window), start, cutoff, history))
     counts = {category: sum(item.category == category for item in items)
