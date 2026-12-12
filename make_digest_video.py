@@ -38,6 +38,7 @@ from digest_music import make_music
 WIDTH, HEIGHT, FPS = 1080, 1350, 30
 PHOTO_HEIGHT = 700  # franja superior de las noticias con imagen
 READING_SPEED = 19  # caracteres por segundo, cómodo para leer en el móvil
+BRIEF_READING_SPEED = 30  # los breves son frases sueltas y se leen más deprisa
 GALLERY_SECONDS = 2.8
 GALLERY_MIN, GALLERY_MAX = 8, 16  # fotos de la galería
 TARGET_SECONDS = 120  # la galería se acorta (hasta GALLERY_MIN) para no pasar de aquí
@@ -205,7 +206,7 @@ def slide_seconds(slide: dict) -> float:
     """Tiempo de lectura de una diapositiva."""
     if slide.get("tipo") == "breves":
         letters = len(slide["titular"]) + sum(len(b["tema"]) + len(b["texto"]) for b in slide["breves"])
-        return 1.5 + letters / READING_SPEED
+        return 1.0 + letters / BRIEF_READING_SPEED
     return 1.0 + (len(slide["titular"]) + len(slide["texto"])) / READING_SPEED
 
 
@@ -340,24 +341,14 @@ def render_scene(scene: Scene, overlay: Path, target: Path) -> None:
         check=True, timeout=FFMPEG_TIMEOUT)
 
 
-def music_graph(first_input: int, total: float, gallery_start: float | None) -> str:
-    """Base en bucle con algo de sala; el refuerzo de percusión entra con la galería."""
-    base, drums = f"[{first_input}:a]", f"[{first_input + 1}:a]"
-    graph = (f"{base}atrim=0:{total:.3f},"
-             f"aecho=0.85:0.7:60|120:0.12|0.06,volume=0.6[base]")
-    if gallery_start is None or gallery_start >= total:
-        mix = "[base]anull[mix]"
-    else:
-        delay = int(gallery_start * 1000)
-        graph += (f";{drums}atrim=0:{max(0.1, total - gallery_start):.3f},afade=t=in:d=0.4,"
-                  f"highpass=f=150,volume=0.7,adelay={delay}:all=1[drums]")
-        mix = "[base][drums]amix=inputs=2:duration=first:normalize=0[mix]"
-    return (f"{graph};{mix};[mix]afade=t=in:d=2,afade=t=out:st={max(0.0, total - 3):.3f}:d=3,"
+def music_graph(first_input: int, total: float) -> str:
+    """Bucle de música con algo de sala, entrada y salida suaves."""
+    return (f"[{first_input}:a]atrim=0:{total:.3f},aecho=0.85:0.7:60|120:0.12|0.06,volume=0.6,"
+            f"afade=t=in:d=2,afade=t=out:st={max(0.0, total - 3):.3f}:d=3,"
             f"volume=2.6,alimiter=limit=0.9,aformat=channel_layouts=stereo[a]")
 
 
-def join_scenes(clips: list[Path], scenes: list[Scene], target: Path, music: tuple[Path, Path] | None = None,
-                gallery_scene: int | None = None) -> float:
+def join_scenes(clips: list[Path], scenes: list[Scene], target: Path, music: Path | None = None) -> float:
     """Encadena las escenas con fundidos y añade la música (o una pista muda)."""
     inputs, chain, offset, last = [], [], 0.0, "[0:v]"
     for clip in clips:
@@ -370,11 +361,8 @@ def join_scenes(clips: list[Path], scenes: list[Scene], target: Path, music: tup
         last = label
     total = sum(s.seconds for s in scenes) - sum(s.fade for s in scenes[1:])
     if music:
-        gallery_start = None
-        if gallery_scene is not None:
-            gallery_start = sum(s.seconds for s in scenes[:gallery_scene]) - sum(s.fade for s in scenes[1:gallery_scene + 1])
-        inputs += ["-stream_loop", "-1", "-i", str(music[0]), "-stream_loop", "-1", "-i", str(music[1])]
-        chain.append(music_graph(len(clips), total, gallery_start))
+        inputs += ["-stream_loop", "-1", "-i", str(music)]
+        chain.append(music_graph(len(clips), total))
         audio = "[a]"
     else:
         inputs += ["-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo"]
@@ -436,7 +424,7 @@ def render_video(script: dict, output: Path) -> float:
         with ThreadPoolExecutor(max_workers=8) as pool:
             downloaded = pool.map(lambda pair: download(pair[1], folder, f"foto{pair[0]:02d}"), enumerate(urls))
         files = dict(zip(urls, downloaded))
-        scenes, gallery_scene = build_scenes(script, files)
+        scenes, _ = build_scenes(script, files)
         music = None if os.environ.get("SIN_MUSICA") else make_music(folder)
 
         def render(pair: tuple[int, Scene]) -> Path:
@@ -449,7 +437,7 @@ def render_video(script: dict, output: Path) -> float:
 
         with ThreadPoolExecutor(max_workers=4) as pool:
             clips = list(pool.map(render, enumerate(scenes)))
-        total = join_scenes(clips, scenes, output, music, gallery_scene)
+        total = join_scenes(clips, scenes, output, music)
     return total
 
 

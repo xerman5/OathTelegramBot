@@ -11,8 +11,8 @@ alarga a 16 con variaciones para que el bucle no canse:
 - puente (9-12): sin melodía, arpegio de caja de música;
 - A (13-16): la melodía original, con redoble al final para volver a empezar.
 
-Genera dos bucles WAV mono que ffmpeg repite y mezcla: la base y un refuerzo de
-charles (semicorcheas y abiertos a contratiempo) que entra con la galería.
+Genera un bucle WAV mono que ffmpeg repite durante todo el vídeo (sin capas
+extra en la galería: el usuario prefirió el mismo ritmo de principio a fin).
 Se sintetiza con tablas de onda, así que cada bucle se calcula en pocos segundos.
 """
 
@@ -92,11 +92,11 @@ def add_note(buffer: array, start: float, seconds: float, freq: float, table: li
         level *= fall
 
 
-HIT_LENGTH = {"kick": 0.3, "snare": 0.2, "clap": 0.18, "hat": 0.05, "openhat": 0.2}
+HIT_LENGTH = {"kick": 0.3, "snare": 0.2, "clap": 0.18, "hat": 0.05}
 
 
 def add_hit(buffer: array, start: float, amp: float, kind: str, noise: random.Random) -> None:
-    """Percusión sintética: bombo, caja, palmada y charles cerrado o abierto."""
+    """Percusión sintética: bombo, caja, palmada y charles."""
     begin = int(start * RATE)
     phase, previous = 0.0, 0.0
     for i in range(min(int(HIT_LENGTH[kind] * RATE), len(buffer) - begin)):
@@ -114,7 +114,7 @@ def add_hit(buffer: array, start: float, amp: float, kind: str, noise: random.Ra
             value = white * (0.8 * burst + 0.35 * math.exp(-t / 0.05))
         else:
             # Derivada del ruido: quita graves y deja el brillo del platillo.
-            value = (white - previous) * 0.5 * math.exp(-t / (0.012 if kind == "hat" else 0.07))
+            value = (white - previous) * 0.5 * math.exp(-t / 0.012)
         previous = white
         buffer[begin + i] += amp * value
 
@@ -161,17 +161,6 @@ def base_loop() -> array:
     return buffer
 
 
-def gallery_loop() -> array:
-    """Un compás de refuerzo para la galería: charles en semicorcheas y abierto a contratiempo."""
-    buffer = array("f", bytes(4 * int(BAR * RATE)))
-    noise = random.Random(11)
-    for sixteenth in range(16):
-        add_hit(buffer, sixteenth * BEAT / 4, 0.09 if sixteenth % 2 else 0.05, "hat", noise)
-    for beat in (0.5, 1.5, 2.5, 3.5):
-        add_hit(buffer, beat * BEAT, 0.12, "openhat", noise)
-    return buffer
-
-
 def write_wav(buffer: array, target: Path, peak_level: float) -> None:
     peak = max(1e-9, max(abs(v) for v in buffer))
     samples = array("h", (int(v / peak * peak_level * 32767) for v in buffer))
@@ -182,8 +171,7 @@ def write_wav(buffer: array, target: Path, peak_level: float) -> None:
         output.writeframes(samples.tobytes())
 
 
-def make_music(folder: Path) -> tuple[Path, Path]:
-    base, extra = folder / "musica_base.wav", folder / "musica_galeria.wav"
-    write_wav(base_loop(), base, 0.85)
-    write_wav(gallery_loop(), extra, 0.5)
-    return base, extra
+def make_music(folder: Path) -> Path:
+    target = folder / "musica.wav"
+    write_wav(base_loop(), target, 0.85)
+    return target
