@@ -14,6 +14,8 @@
     {"name": "YouTube de Leder Games", "group": "leder", "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCjea2nM_6W-zGOxk22mXkIg"},
     {"name": "Kickstarter de Root: The Homeland Expansion", "group": "leder", "url": "https://www.kickstarter.com/projects/ledergames/the-next-root-expansion/posts.atom"},
     {"name": "Kickstarter de Kart", "group": "leder", "url": "https://www.kickstarter.com/projects/ledergames/kart/posts.atom"},
+    {"name": "Bluesky de Leder Games", "group": "leder", "kind": "bluesky", "actor": "leder.games"},
+    {"name": "Bluesky de Patrick Leder", "group": "leder", "kind": "bluesky", "actor": "patrickleder.bsky.social"},
     {"name": "Backerkit de Ahoy", "group": "leder", "kind": "backerkit", "url": "https://www.backerkit.com/c/projects/leder-games/ahoy-its-a-whale-of-an-expansion/updates"},
     {"name": "Romp (pódcast de Leder)", "group": "leder", "url": "https://feed.podbean.com/ledergamesromp/feed.xml"},
 

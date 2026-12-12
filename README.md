@@ -237,7 +237,7 @@ Las fuentes están en `digest_sources.json` (RSS/Atom, Bluesky y Backerkit) y se
 editan sin tocar el código. Cada una pertenece a un grupo:
 
 - `official`: blog, YouTube, Bluesky y Kickstarter de Buried Giant, y el Bluesky de Cole Wehrle.
-- `leder`: blog, YouTube, Kickstarter de Root y de Kart, Backerkit de Ahoy y el pódcast Romp.
+- `leder`: blog, YouTube, Bluesky de Leder Games y de Patrick Leder, Kickstarter de Root y de Kart, Backerkit de Ahoy y el pódcast Romp.
 - `bgg`: el RSS de cada juego en BoardGameGeek (`/rss/thing/ID`): foros, reseñas,
   partidas, archivos, vídeos, fotos y blogs. El script agrupa las respuestas por
   hilo y las fotos por juego, y descarta los foros de buscar jugadores y compraventa.
@@ -257,10 +257,21 @@ Unas palabras clave fijas del script reparten cada novedad en su sección:
 | También en la mesa | De 4 a 5 enlaces breves a piezas de creadores sobre otros juegos. |
 
 El mensaje no lleva emojis. Tras él va un álbum, «Imágenes de la semana», con
-hasta cuatro fotos: las de las publicaciones de Bluesky de las cuentas oficiales
-y de Kyle Ferrin, y las que la comunidad sube a BGG (en la miniatura mayor que da
-el RSS, 400×300). Gemini mira las miniaturas y elige las que merecen la pena, o
-ninguna. Cada foto lleva su autor y el enlace al original. Si Telegram rechaza el
+hasta cuatro fotos. Las candidatas, como mucho 32 y dos por publicación, salen por
+este orden de:
+
+1. las cuentas oficiales: Bluesky de Buried Giant, Cole Wehrle y Leder, e imágenes
+   de las actualizaciones de Kickstarter;
+2. el Bluesky de Kyle Ferrin;
+3. la comunidad en Bluesky: el script busca frases exactas («"New Foundations"»,
+   «"Molly House"», «#boardgames Oath»…) en el buscador público de Bluesky
+   (`api.bsky.app`; `public.api.bsky.app` no permite buscar sin cuenta) y se queda
+   con las 12 publicaciones con fotos y nuestras palabras clave que más «me gusta»
+   tienen;
+4. las fotos que la comunidad sube a BGG (en la miniatura mayor que da el RSS, 400×300).
+
+Gemini mira las miniaturas y elige las que merecen la pena, o ninguna, y descarta
+anuncios y coincidencias de nombre. Cada foto lleva su autor y el enlace al original. Si Telegram rechaza el
 álbum, la edición sigue siendo válida y esas fotos no se guardan en el historial.
 
 Con `YOUTUBE_API_KEY`, el script hace además 13 búsquedas fijas en la API de

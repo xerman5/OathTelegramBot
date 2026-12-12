@@ -304,17 +304,54 @@ class DigestTests(unittest.TestCase):
         self.assertEqual(item.photos, (digest.Photo("https://cf.test/big.jpg", "https://cf.test/small.jpg", "ana en la BGG", "3D printed inserts"),))
         self.assertEqual(digest.parse_feed(self.creator, rss)[0].photos, ())
 
+    def test_kickstarter_updates_bring_their_images(self):
+        atom = b"""<feed xmlns="http://www.w3.org/2005/Atom"><entry>
+          <title>Fulfillment update</title><link rel="alternate" href="https://www.kickstarter.com/projects/x/y/posts/1"/>
+          <published>2026-12-14T10:00:00-05:00</published>
+          <content type="html">&lt;img src="https://i.kickstarter.com/a.jpeg?width=700&amp;amp;sig=1"&gt;
+            &lt;img data-src="https://i.kickstarter.com/b.gif"&gt;&lt;img src="https://i.kickstarter.com/a.jpeg?width=700&amp;amp;sig=1"&gt;</content>
+        </entry></feed>"""
+        kickstarter = digest.Source("Kickstarter de Oath: New Foundations", "official", "https://example.test/ks")
+        item = digest.parse_feed(kickstarter, atom)[0]
+        self.assertEqual(item.photos, (digest.Photo("https://i.kickstarter.com/a.jpeg?width=700&sig=1",
+                                                    "https://i.kickstarter.com/a.jpeg?width=700&sig=1", kickstarter.name),))
+        self.assertEqual(digest.parse_feed(self.creator, atom)[0].photos, ())
+
+    def test_bluesky_search_keeps_community_photos_of_our_games(self):
+        def post(uri, handle, text, likes, images=True):
+            embed = {"images": [{"thumb": f"https://cdn.test/t{uri}", "fullsize": f"https://cdn.test/f{uri}"}]} if images else {}
+            return {"uri": f"at://did/app.bsky.feed.post/{uri}", "author": {"did": "did:plc:x", "handle": handle},
+                    "record": {"text": text, "createdAt": "2026-12-14T10:00:00Z"}, "likeCount": likes, "embed": embed}
+
+        posts = [post("1", "ana.bsky.social", "Partida a Oath esta noche", 3),
+                 post("2", "bob.bsky.social", "Played Root with friends", 9),
+                 post("3", "colewehrle.bsky.social", "Oath booth", 50),
+                 post("4", "eve.bsky.social", "My garden roots", 99),
+                 post("5", "dan.bsky.social", "Arcs tonight", 5, images=False)]
+        requested = []
+
+        def fake_get(url):
+            requested.append(url)
+            return json.dumps({"posts": posts}).encode()
+
+        with patch.object(digest, "get_response", fake_get), patch.object(digest, "BSKY_QUERIES", ("a", "b")):
+            found = digest.search_bluesky_photos(self.wednesday, self.sunday, {"colewehrle.bsky.social"})
+        self.assertEqual([item.photos[0].credit for item in found], ["bob en Bluesky", "ana en Bluesky"])
+        self.assertEqual(found[0].link, "https://bsky.app/profile/did:plc:x/post/2")
+        self.assertTrue(requested[0].startswith("https://api.bsky.app/") and "since=2026-12-09T08%3A41%3A00Z" in requested[0])
+
     def test_photo_candidates_are_ordered_and_not_repeated(self):
         artist = digest.Source("Bluesky de Kyle Ferrin", "artist", kind="bluesky", actor="kyle")
         bgg_arcs = digest.Source("BGG · Arcs", "bgg", "https://boardgamegeek.com/rss/thing/359871")
         bgg_oath = digest.Source("BGG · Oath", "bgg", "https://boardgamegeek.com/rss/thing/291572")
+        community = digest.Source("Bluesky de la comunidad", "community")
         photo = lambda name: digest.Photo(f"https://cdn.test/{name}", f"https://cdn.test/t/{name}", "x")
         items = [digest.NewsItem(source, name, f"https://example.test/{name}", self.sunday - timedelta(days=1), photos=(photo(name),))
-                 for source, name in ((bgg_arcs, "arcs"), (bgg_oath, "oath"), (artist, "art"), (self.official, "cole"),
-                                      (self.creator, "blog"), (self.official, "old"))]
+                 for source, name in ((bgg_arcs, "arcs"), (bgg_oath, "oath"), (community, "liked"), (artist, "art"),
+                                      (self.official, "cole"), (community, "less"), (self.creator, "blog"), (self.official, "old"))]
         history = [{"items": [{"title": "t", "link": "l", "photo": "https://cdn.test/old"}]}]
         names = [item.title for item, _ in digest.photo_candidates(items, history)]
-        self.assertEqual(names, ["cole", "art", "oath", "arcs"])
+        self.assertEqual(names, ["cole", "art", "liked", "less", "oath", "arcs"])
         self.assertEqual(digest.categorize(artist, "Oath art"), "artist")
 
     def test_gemini_sees_thumbnails_and_picks_valid_photos(self):
@@ -443,6 +480,7 @@ class DigestTests(unittest.TestCase):
             patch.object(digest, "summarize_with_gemini", return_value=([(0, "Novedades de Oath", "Hay novedades.")], [])),
             patch.object(digest, "post_json", side_effect=post_side_effect) as post,
             patch.object(digest, "pick_photos", return_value=picked),
+            patch.object(digest, "search_bluesky_photos", return_value=[]),
         ):
             clock.now.return_value = self.sunday
             digest.main()
