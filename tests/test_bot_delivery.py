@@ -267,6 +267,10 @@ class DigestTests(unittest.TestCase):
         self.assertEqual(mesa, [(1, "Análisis de Container de Misut Meeple")])
         with self.assertRaises(ValueError):
             digest.validate_selection(items, {"cronica": "", "destacadas": [{"id": 1, "titular": "X"}], "mesa": []})
+        with self.assertRaises(ValueError):
+            digest.validate_selection(items, {"cronica": "Semana tranquila en la convencion " * 6, "destacadas": [], "mesa": []})
+        _, _, chronicle = digest.validate_selection(items, {"cronica": "Semana tranquila en la convención " * 6, "destacadas": [], "mesa": []})
+        self.assertTrue(chronicle.startswith("Semana tranquila en la convención"))
 
     def test_gemini_retries_saturation_then_falls_back(self):
         items = [self.news(self.official, "Oath news", "https://example.test/a")]
