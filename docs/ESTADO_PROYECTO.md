@@ -8,7 +8,7 @@ Actualizarlo cuando cambien el alcance, los datos o las decisiones del usuario.
 
 El proyecto mantiene el catálogo público de Oath y dos publicaciones en Telegram.
 La carta diaria sale de New Foundations. Noticias de las Tierras Fronterizas se
-publica los miércoles y domingos: Buried Giant primero, Root, Ahoy y Vast en el
+publica los miércoles: Buried Giant primero, Root, Ahoy y Vast en el
 radar, creadores y una selección de otros juegos.
 
 La evolución acordada es traducir cartas al español y crear versiones
@@ -24,7 +24,7 @@ alcance actual.
 | Catálogo diario | Pool de 255: 162 del base conservadas, 33 habitantes de NF y 60 caras de edificios. | Actualización manual de catálogos preservando `translations`. |
 | Identificadores | IDs oficiales actuales; 108 referencias antiguas en `legacy_id`. | No reinterpretar IDs históricos sin considerar la migración. |
 | Publicación diaria | Carta montada y traducción fan desde `xerman5/oathbot-private`; CDN e inglés como alternativa. | Comprobar la primera ejecución remota. Regenerar el privado si cambian traducciones o catálogo. |
-| Noticias de las Tierras Fronterizas | `send_weekly_digestv3.py` lee las fuentes de `digest_sources.json`, clasifica por claves fijas y usa Gemini sin búsqueda web como editor. | Primera vista previa remota. Pendiente: API de BGG (solicitud enviada por el usuario), API de YouTube para buscar vídeos por tema y, quizá, un buscador para agentes (Brave, Tavily o Exa) tras revisar sus condiciones. |
+| Noticias de las Tierras Fronterizas | `send_weekly_digestv3.py` lee las fuentes de `digest_sources.json`, clasifica por claves fijas y usa Gemini sin búsqueda web como editor. | Reddit cerró sus RSS el 13/11/2026. Pendiente: API de BGG (solicitud enviada por el usuario), API de YouTube para buscar vídeos por tema y, quizá, un buscador para agentes (Brave, Tavily o Exa) tras revisar sus condiciones. |
 | Descarga local | Auditoría de 240 caras de NF y 60 cartas del Denizen Pack. `restore_nf_images.py` recupera y verifica los 240 PNG de NF. | La recuperación automática de Denizen y la importación de nuevas versiones siguen pendientes. |
 | Integridad | IDs, campos, caras enlazadas y PNG contrastados con fuentes oficiales. | Es una instantánea de la versión consultada; no acredita futuras actualizaciones. |
 | Español | Esquema `translations.es-ES`; glosario de 408 propuestas. | Las 300 traducciones tienen `name/text = null`, `status = pending`. |

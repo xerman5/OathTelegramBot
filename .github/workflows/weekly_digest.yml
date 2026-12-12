@@ -1,13 +1,13 @@
 # .github/workflows/weekly_digest.yml
 #
-# Publica las dos ediciones semanales de Noticias de las Tierras Fronterizas.
+# Publica la edición semanal de Noticias de las Tierras Fronterizas.
 
 name: Noticias de las Tierras Fronterizas
 
 on:
-  # Miércoles y domingos a las 16:23 UTC (17:23 CET / 18:23 CEST).
+  # Miércoles a las 16:23 UTC (17:23 CET / 18:23 CEST).
   schedule:
-    - cron: "23 16 * * 3,0"
+    - cron: "23 16 * * 3"
 
   workflow_dispatch:
     inputs:

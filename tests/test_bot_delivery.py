@@ -112,7 +112,7 @@ class DailyCardTests(unittest.TestCase):
 class DigestTests(unittest.TestCase):
     def setUp(self):
         self.wednesday = datetime(2026, 12, 9, 16, 23, tzinfo=timezone.utc)
-        self.sunday = datetime(2026, 12, 13, 16, 23, tzinfo=timezone.utc)
+        self.sunday = datetime(2026, 12, 16, 16, 23, tzinfo=timezone.utc)  # Miércoles siguiente
         self.official = digest.Source("Blog de Buried Giant", "official", "https://example.test/feed")
         self.creator = digest.Source("Misut Meeple", "creator", "https://example.test/misut", lang="es")
         self.leder = digest.Source("Blog de Leder Games", "leder", "https://example.test/leder")
@@ -120,12 +120,11 @@ class DigestTests(unittest.TestCase):
     def news(self, source, title, link, **kwargs):
         return digest.NewsItem(source, title, link, kwargs.get("published", self.sunday - timedelta(days=1)))
 
-    def test_cutoffs_cover_both_scheduled_editions(self):
+    def test_weekly_cutoff_survives_delayed_runs(self):
         self.assertEqual(digest.edition_cutoff(self.sunday - timedelta(seconds=1)), self.wednesday)
         self.assertEqual(digest.edition_cutoff(self.sunday + timedelta(hours=14)), self.sunday)
-        following_wednesday = self.sunday + timedelta(days=3)
-        self.assertEqual(digest.edition_cutoff(following_wednesday), following_wednesday)
-        self.assertEqual(digest.edition_label(self.sunday), "Edición del domingo 13 de diciembre de 2026")
+        self.assertEqual(digest.edition_cutoff(self.wednesday + timedelta(days=4)), self.wednesday)
+        self.assertEqual(digest.edition_label(self.sunday), "Edición del miércoles 16 de diciembre de 2026")
 
     def test_sources_file_is_valid(self):
         sources = digest.load_sources()

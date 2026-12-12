@@ -1,4 +1,4 @@
-"""Publica Noticias de las Tierras Fronterizas en Telegram dos veces por semana.
+"""Publica Noticias de las Tierras Fronterizas en Telegram una vez por semana.
 
 Las fuentes están en digest_sources.json; las palabras clave, aquí. El código
 lee los RSS, Bluesky y Backerkit, clasifica cada novedad por sección y Gemini
@@ -27,7 +27,8 @@ logging.basicConfig(format="%(asctime)s [%(levelname)s] %(message)s", level=logg
 log = logging.getLogger(__name__)
 
 DIGEST_TITLE = "Noticias de las Tierras Fronterizas"
-EDITION_DAYS = {2, 6}  # Miércoles y domingo
+EDITION_DAYS = {2}  # Miércoles
+RECOVERY_DAYS = 14  # Si un envío falla, la edición siguiente recupera hasta dos semanas
 EDITION_HOUR, EDITION_MINUTE = 16, 23  # UTC, igual que el cron de Actions
 HISTORY_FILE = Path("digest_history.json")
 SOURCES_FILE = Path("digest_sources.json")
@@ -459,8 +460,7 @@ def main() -> None:
         if last_cutoff >= cutoff and not (args.dry_run or args.preview):
             log.info("La edición del %s ya está publicada.", cutoff.isoformat())
             return
-        # Si una edición falló, recuperamos hasta una semana.
-        start = max(min(last_cutoff, start), cutoff - timedelta(days=7))
+        start = max(min(last_cutoff, start), cutoff - timedelta(days=RECOVERY_DAYS))
 
     sources = load_sources()
     with ThreadPoolExecutor(max_workers=10) as executor:

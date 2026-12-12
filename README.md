@@ -9,7 +9,7 @@ El proyecto tiene tres partes:
 2. **Publicar una carta diaria de New Foundations** con imagen, texto y símbolos convertidos a emojis.
    La selección es determinista según la fecha y no repite carta hasta recorrer
    todo el pool.
-3. **Publicar Noticias de las Tierras Fronterizas** dos veces por semana:
+3. **Publicar Noticias de las Tierras Fronterizas** una vez por semana:
    Buried Giant y los juegos de Cole Wehrle primero, Root, Ahoy y Vast siempre en
    el radar, lo que publican los creadores y una selección de piezas sobre otros
    juegos. Gemini elige y resume en español el material leído de los feeds.
@@ -63,7 +63,7 @@ assets/                    ← transcripciones automáticas de vídeos de 2Tomat
 | --- | --- |
 | Generador | Exporta las 330 cartas de base y Denizen Pack, 108 con `legacy_id`. |
 | Carta del día | Pool de 255 cartas de New Foundations (162 del base conservadas, 33 habitantes de NF y 60 caras de edificios), sin sitios ni reliquias. Imagen montada y traducción desde el repositorio privado. |
-| Noticias de las Tierras Fronterizas | Dos ediciones por semana con 45 fuentes y cuatro secciones. Falta la primera vista previa remota con Gemini. |
+| Noticias de las Tierras Fronterizas | Edición semanal con 45 fuentes y cuatro secciones. Vista previa remota con Gemini comprobada. |
 | Preparación del español | Esquema en los JSON y 408 propuestas terminológicas. Las 300 traducciones siguen vacías. |
 | GitHub Actions | Llave de despliegue de solo lectura y secreto configurados. Falta comprobar la primera ejecución remota. |
 
@@ -191,8 +191,8 @@ Para ajustarlo edita `.github/workflows/daily_card.yml`:
 - cron: "0 7 * * *"
 ```
 
-**Noticias de las Tierras Fronterizas** se ejecuta los **miércoles y domingos a
-las 16:23 UTC** (17:23 en invierno y 18:23 en verano en España peninsular).
+**Noticias de las Tierras Fronterizas** se ejecuta los **miércoles a las
+16:23 UTC** (17:23 en invierno y 18:23 en verano en España peninsular).
 Ambos workflows admiten ejecución manual desde Actions. GitHub puede retrasar
 varias horas las ejecuciones programadas.
 
@@ -259,7 +259,10 @@ publicadas en `digest_history.json`. Esto excluye los enlaces y titulares
 repetidos y evita volver a publicar el mismo corte. Gemini compara con las
 últimas seis ediciones para evitar que una noticia vuelva con otro titular.
 Si un envío falla, el siguiente corte recupera novedades del intervalo
-anterior, hasta un máximo de siete días.
+anterior, hasta un máximo de catorce días.
+
+Reddit cerró sus feeds RSS el 13 de noviembre de 2026, así que el resumen ya no
+lo consulta. Volvería solo con acceso aprobado a su API oficial.
 
 Para consultar los candidatos por sección sin enviar un mensaje ni usar Gemini:
 
