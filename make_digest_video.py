@@ -36,7 +36,10 @@ from digest_music import make_music
 WIDTH, HEIGHT, FPS = 1080, 1350, 30
 PHOTO_HEIGHT = 700  # franja superior de las noticias con imagen
 READING_SPEED = 19  # caracteres por segundo, cómodo para leer en el móvil
-GALLERY_SECONDS = 1.8
+GALLERY_SECONDS = 2.8
+PHOTO_FADE = 0.5    # fundido entre fotos de una misma noticia
+MIN_PHOTO_SECONDS = 3.0
+PAPER = "#f1e8d6"
 USER_AGENT = "OathTelegramBot/1.0 (+https://github.com/xerman5/OathTelegramBot)"
 CHROME_CANDIDATES = (
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
@@ -55,31 +58,33 @@ SCRIPT_SCHEMA = {
                 "seccion": {"type": "string", "description": "Dónde ocurrió: BGG, Bluesky, Buried Giant…"},
                 "titular": {"type": "string", "description": "Máximo 70 caracteres"},
                 "texto": {"type": "string", "description": "Párrafo de 2 o 3 frases, máximo 240 caracteres; usuarios con @"},
-                "foto": {"type": "integer", "description": "Índice de la foto que la ilustra, o -1"},
+                "fotos": {"type": "array", "items": {"type": "integer"}, "maxItems": 4,
+                          "description": "Índices de las fotos que la ilustran, en orden; vacío si no hay"},
             },
-            "required": ["id", "seccion", "titular", "texto", "foto"],
+            "required": ["id", "seccion", "titular", "texto", "fotos"],
         }},
         "galeria": {"type": "array", "items": {"type": "integer"}, "maxItems": 16},
     },
     "required": ["resumen", "noticias", "galeria"],
 }
 
-# Estilo común de los rótulos: tinta oscura, oro viejo y serifa.
+# Estilo común de los rótulos: pergamino, tinta oscura, óxido y serifa.
 BASE_CSS = f"""
 * {{ margin: 0; box-sizing: border-box; }}
 html, body {{ width: {WIDTH}px; height: {HEIGHT}px; background: transparent; overflow: hidden; }}
 body {{ font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "DejaVu Serif", serif;
-        color: #f3ead7; }}
-.gold {{ color: #d6b25e; }}
-.rule {{ width: 160px; height: 3px; background: #d6b25e; margin: 30px 0; }}
-.kicker {{ font-size: 28px; letter-spacing: 6px; text-transform: uppercase; color: #d6b25e; }}
+        color: #2a2216; }}
+.accent {{ color: #9a3f1c; }}
+.rule {{ width: 160px; height: 3px; background: #9a3f1c; margin: 30px 0; }}
+.kicker {{ font-size: 28px; letter-spacing: 6px; text-transform: uppercase; color: #9a3f1c; }}
 .card {{ position: absolute; inset: 0; padding: 110px 92px; display: flex; flex-direction: column;
          justify-content: center; }}
+.paper {{ position: absolute; inset: 0;
+          background: radial-gradient(ellipse at 35% 25%, #f8f2e4, {PAPER} 55%, #e2d3b4 100%); }}
 .bg {{ position: absolute; inset: -60px; background-size: cover; background-position: center;
-       filter: blur(28px) brightness(0.30) saturate(0.8); }}
-.plain {{ position: absolute; inset: 0; background: radial-gradient(circle at 30% 20%, #2a2d22, #0e0f0b 70%); }}
+       filter: blur(30px) saturate(0.7); opacity: 0.22; }}
 .headline {{ font-size: 58px; line-height: 1.12; font-weight: 600; }}
-.body {{ font-size: 40px; line-height: 1.42; color: #e9dfc8; }}
+.body {{ font-size: 40px; line-height: 1.42; color: #3d3326; }}
 """
 
 # Movimientos de cámara (zoom, posición horizontal y vertical del encuadre,
@@ -97,7 +102,7 @@ class Scene:
     """Una escena: rótulo encima y, si hay foto, una franja animada debajo."""
     seconds: float
     overlay_html: str
-    photo: Path | None = None
+    photos: tuple[Path, ...] = ()
     box_height: int = HEIGHT      # alto de la franja de la foto, desde arriba
     motion: int = 0
     zoom: float = 0.10
@@ -116,9 +121,11 @@ def page(body: str) -> str:
 
 
 def background(photo: Path | None) -> str:
+    """Pergamino con un eco muy tenue de la foto de la semana."""
     if photo is None:
-        return "<div class='plain'></div>"
-    return f"<div class='bg' style=\"background-image:url('{photo.as_uri()}')\"></div>"
+        return "<div class='paper'></div>"
+    return (f"<div class='paper'></div><div class='bg' style=\"background-image:url('{photo.as_uri()}')\"></div>"
+            "<div class='paper' style='opacity:.45'></div>")
 
 
 def cover_html(title: str, label: str, summary: str, photo: Path | None) -> str:
@@ -141,8 +148,8 @@ def story_html(section: str, headline: str, text: str, number: int, total: int, 
         return page(f"{background(photo)}<div class='card'>{content}</div>")
     # Franja de la foto transparente arriba; panel de texto opaco abajo.
     return page(f"""
-<div style='position:absolute; left:0; right:0; top:{PHOTO_HEIGHT - 120}px; bottom:0;
-            background:linear-gradient(to bottom, rgba(14,15,11,0), #0e0f0b 120px)'></div>
+<div style='position:absolute; left:0; right:0; top:{PHOTO_HEIGHT - 90}px; bottom:0;
+            background:linear-gradient(to bottom, rgba(241,232,214,0), {PAPER} 90px)'></div>
 <div style='position:absolute; left:84px; right:84px; top:{PHOTO_HEIGHT - 10}px'>{content}</div>""")
 
 
@@ -156,10 +163,9 @@ def gallery_title_html(photo: Path | None) -> str:
 
 def gallery_overlay_html(credit: str) -> str:
     return page(f"""
-<div style='position:absolute; left:0; right:0; bottom:0; height:220px;
-            background:linear-gradient(to top, rgba(8,8,6,.75), rgba(8,8,6,0))'></div>
-<div style='position:absolute; left:60px; bottom:48px; font-size:28px; font-style:italic;
-            color:#e2d7bb'>{html.escape(credit)}</div>""")
+<div style='position:absolute; left:52px; bottom:52px; padding:12px 26px; border-radius:6px;
+            background:rgba(241,232,214,.9); font-size:28px; font-style:italic;
+            color:#3d3326'>{html.escape(credit)}</div>""")
 
 
 def closing_html(title: str, photo: Path | None) -> str:
@@ -217,7 +223,7 @@ def compose_still(photo: Path, box: int, target: Path) -> None:
         ["ffmpeg", "-y", "-loglevel", "error", "-i", str(photo), "-filter_complex",
          f"[0:v]split[a][b];"
          f"[a]scale={width}:{height}:force_original_aspect_ratio=increase,crop={width}:{height},"
-         f"gblur=sigma=60,eq=brightness=-0.12[bg];"
+         f"gblur=sigma=60,eq=brightness=0.06:saturation=0.75[bg];"
          f"[b]scale={width}:{height}:force_original_aspect_ratio=decrease[fg];"
          f"[bg][fg]overlay=(W-w)/2:(H-h)/2", "-frames:v", "1", str(target)],
         check=True)
@@ -225,21 +231,30 @@ def compose_still(photo: Path, box: int, target: Path) -> None:
 
 def render_scene(scene: Scene, overlay: Path, target: Path) -> None:
     frames = round(scene.seconds * FPS)
-    if scene.photo is None:
+    if not scene.photos:
         # Tarjeta de texto: el fondo va en el propio rótulo.
         graph = "[0:v]format=yuv420p[v]"
         inputs = ["-loop", "1", "-framerate", str(FPS), "-i", str(overlay)]
     else:
-        box = scene.box_height
-        still = target.with_suffix(".png")
-        compose_still(scene.photo, box, still)
-        graph = (
-            f"[0:v]{camera(scene.motion, scene.zoom, frames)},scale={WIDTH}:{box},"
-            f"pad={WIDTH}:{HEIGHT}:0:0:color=0x0e0f0b[kb];"
-            f"[1:v]format=rgba,fade=in:st=0.3:d=0.5:alpha=1[ov];"
-            f"[kb][ov]overlay=0:0:shortest=1,format=yuv420p[v]")
-        inputs = ["-loop", "1", "-framerate", str(FPS), "-i", str(still),
-                  "-loop", "1", "-framerate", str(FPS), "-i", str(overlay)]
+        # Varias fotos: se reparten el tiempo de la escena y se funden entre sí.
+        box, count = scene.box_height, len(scene.photos)
+        segment = (scene.seconds + (count - 1) * PHOTO_FADE) / count
+        inputs, parts, last, offset = [], [], "[p0]", 0.0
+        for number, photo in enumerate(scene.photos):
+            still = target.with_name(f"{target.stem}_{number}.png")
+            compose_still(photo, box, still)
+            inputs += ["-loop", "1", "-framerate", str(FPS), "-t", f"{segment:.3f}", "-i", str(still)]
+            parts.append(f"[{number}:v]{camera(scene.motion + number, scene.zoom, round(segment * FPS))},"
+                         f"scale={WIDTH}:{box},setsar=1,format=yuv420p[p{number}]")
+            if number:
+                offset += segment - PHOTO_FADE
+                parts.append(f"{last}[p{number}]xfade=transition=fade:duration={PHOTO_FADE}:offset={offset:.3f}[q{number}]")
+                last = f"[q{number}]"
+        inputs += ["-loop", "1", "-framerate", str(FPS), "-i", str(overlay)]
+        graph = ";".join(parts) + (
+            f";{last}pad={WIDTH}:{HEIGHT}:0:0:color=0x{PAPER[1:]}[kb];"
+            f"[{count}:v]format=rgba,fade=in:st=0.3:d=0.5:alpha=1[ov];"
+            f"[kb][ov]overlay=0:0:eof_action=repeat,format=yuv420p[v]")
     subprocess.run(
         ["ffmpeg", "-y", "-loglevel", "error", *inputs, "-filter_complex", graph, "-map", "[v]",
          "-frames:v", str(frames), "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", str(target)],
@@ -247,19 +262,19 @@ def render_scene(scene: Scene, overlay: Path, target: Path) -> None:
 
 
 def music_graph(first_input: int, total: float, gallery_start: float | None) -> str:
-    """Base en bucle con reverberación; el tambor entra con la galería. Fundidos al principio y al final."""
+    """Base en bucle con algo de sala; el refuerzo de percusión entra con la galería."""
     base, drums = f"[{first_input}:a]", f"[{first_input + 1}:a]"
-    graph = (f"{base}atrim=0:{total:.3f},lowpass=f=5200,"
-             f"aecho=0.8:0.75:70|140|260:0.30|0.22|0.14,volume=0.55[base]")
-    if gallery_start is None:
+    graph = (f"{base}atrim=0:{total:.3f},lowpass=f=7000,"
+             f"aecho=0.85:0.6:45|95:0.18|0.10,volume=0.6[base]")
+    if gallery_start is None or gallery_start >= total:
         mix = "[base]anull[mix]"
     else:
         delay = int(gallery_start * 1000)
         graph += (f";{drums}atrim=0:{max(0.1, total - gallery_start):.3f},afade=t=in:d=0.4,"
-                  f"lowpass=f=3000,volume=0.6,adelay={delay}:all=1[drums]")
+                  f"highpass=f=150,volume=0.7,adelay={delay}:all=1[drums]")
         mix = "[base][drums]amix=inputs=2:duration=first:normalize=0[mix]"
     return (f"{graph};{mix};[mix]afade=t=in:d=2,afade=t=out:st={max(0.0, total - 3):.3f}:d=3,"
-            f"alimiter=limit=0.9,aformat=channel_layouts=stereo[a]")
+            f"volume=2.6,alimiter=limit=0.9,aformat=channel_layouts=stereo[a]")
 
 
 def join_scenes(clips: list[Path], scenes: list[Scene], target: Path, music: tuple[Path, Path] | None = None,
@@ -298,23 +313,25 @@ def build_scenes(script: dict, files: dict[str, Path | None]) -> tuple[list[Scen
     photos = script["fotos"]
     usable = [i for i, p in enumerate(photos) if files.get(p["url"])]
     backdrop = files[photos[usable[0]]["url"]] if usable else None
-    scenes = [Scene(max(5.0, 1.5 + len(script["resumen"]) / READING_SPEED),
+    scenes = [Scene(max(4.0, 0.5 + len(script["resumen"]) / READING_SPEED),
                     cover_html(script["titulo"], script["fecha"], script["resumen"], backdrop))]
     stories = script["noticias"]
     for number, story in enumerate(stories, 1):
-        photo = files.get(photos[story["foto"]]["url"]) if story["foto"] >= 0 else None
-        seconds = 2.0 + (len(story["titular"]) + len(story["texto"])) / READING_SPEED
+        seconds = 1.0 + (len(story["titular"]) + len(story["texto"])) / READING_SPEED
+        # Cada foto necesita unos segundos en pantalla para lucir.
+        room = max(1, int((seconds - PHOTO_FADE) // (MIN_PHOTO_SECONDS - PHOTO_FADE)))
+        shots = tuple(files[photos[i]["url"]] for i in story["fotos"] if i in usable)[:room]
         scenes.append(Scene(seconds, story_html(story["seccion"], story["titular"], story["texto"], number,
-                                                len(stories), photo is not None, backdrop),
-                            photo, box_height=PHOTO_HEIGHT, motion=number, zoom=0.08))
+                                                len(stories), bool(shots), backdrop),
+                            shots, box_height=PHOTO_HEIGHT, motion=number, zoom=0.08))
     gallery = [i for i in script["galeria"] if i in usable]
     if gallery:
         gallery_scene = len(scenes)
-        scenes.append(Scene(1.6, gallery_title_html(files[photos[gallery[0]]["url"]])))
+        scenes.append(Scene(1.2, gallery_title_html(files[photos[gallery[0]]["url"]])))
         for turn, index in enumerate(gallery):
             scenes.append(Scene(GALLERY_SECONDS, gallery_overlay_html(photos[index]["credito"]),
-                                files[photos[index]["url"]], motion=turn, zoom=0.16, fade=0.35))
-    scenes.append(Scene(3.5, closing_html(script["titulo"], backdrop)))
+                                (files[photos[index]["url"]],), motion=turn, zoom=0.16, fade=0.35))
+    scenes.append(Scene(2.5, closing_html(script["titulo"], backdrop)))
     return scenes, (gallery_scene if gallery else None)
 
 
