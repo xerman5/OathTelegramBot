@@ -218,7 +218,7 @@ traducción, solo el ID y el nombre inglés.
 **Orden de envío.**
 
 1. Carta montada del repositorio privado, con el texto en español y la nota
-   *(traducción fanmade xer)*.
+   *(traducción fanmade xer, puede tener errores)*.
 2. Si falta o Telegram la rechaza, URL del CDN de Buried Giant.
 3. Si Telegram rechaza la URL, descarga del CDN y subida como archivo.
 

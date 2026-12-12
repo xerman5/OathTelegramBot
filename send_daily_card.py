@@ -61,7 +61,7 @@ BASE_CARDS_FILE = Path("oath_cards.json")
 DEFAULT_CARDS_FILE = Path("local_cards/new-foundations/cards.json")
 # Habitantes del juego base que New Foundations convierte en edificios.
 EDIFICE_CONVERSIONS = {"094", "110", "174"}
-TRANSLATION_NOTE = "(traducción fanmade xer)"
+TRANSLATION_NOTE = "(traducción fanmade xer, puede tener errores)"
 JPEG_SIGNATURE = b"\xff\xd8\xff"
 CAPTION_LIMIT = 1024
 

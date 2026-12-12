@@ -80,7 +80,7 @@ class DailyCardTests(unittest.TestCase):
         self.assertIn("<b>Torre &lt;del&gt; homenaje</b>", caption)
         self.assertIn("No quemes 🪙. <i>Nunca.</i>", caption)
         self.assertIn("<i>Keep</i>", caption)
-        self.assertTrue(caption.endswith("<i>(traducción fanmade xer)</i>"))
+        self.assertTrue(caption.endswith(f"<i>{daily.TRANSLATION_NOTE}</i>"))
 
     def test_without_private_assets_falls_back_to_cdn_in_english(self):
         with tempfile.TemporaryDirectory() as directory:
