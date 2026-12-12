@@ -302,6 +302,18 @@ historial, ejecuta el workflow a mano con la casilla **Vista previa** marcada
 python3 send_weekly_digestv3.py --preview
 ```
 
+La vista previa también lista el pie y las URL del álbum de fotos.
+
+Para comprobar en Telegram cómo se ve una edición completa (texto y álbum),
+ejecuta el workflow a mano con **Vista previa** desmarcada y **Prueba** marcada,
+o usa `--test-send` con las credenciales en el entorno. Envía la edición actual
+aunque ya esté publicada, sin las noticias que ya salieron, y no guarda
+historial: la edición siguiente no cambia. Llega al grupo real.
+
+```bash
+python3 send_weekly_digestv3.py --test-send
+```
+
 ## Historial automático
 
 Después de un envío correcto, el workflow añade la fecha UTC y el ID a

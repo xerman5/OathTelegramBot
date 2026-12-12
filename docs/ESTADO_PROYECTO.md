@@ -8,8 +8,11 @@ Actualizarlo cuando cambien el alcance, los datos o las decisiones del usuario.
 
 El proyecto mantiene el catálogo público de Oath y dos publicaciones en Telegram.
 La carta diaria sale de New Foundations. Noticias de las Tierras Fronterizas se
-publica los miércoles: Buried Giant primero, Root, Ahoy y Vast en el
-radar, creadores y una selección de otros juegos.
+publica los miércoles a las 08:41 UTC: Buried Giant primero, Root, Ahoy y
+Vast en el radar, creadores, la BGG, una selección de otros juegos y, tras el
+texto, un álbum con las fotos de la semana. El 12/12/2026 se publicó la primera
+edición real y se probó el álbum en el grupo con `--test-send` (texto y 4 fotos,
+sin tocar el historial).
 
 La evolución acordada es traducir cartas al español y crear versiones
 tradumaquetadas de fans. El trabajo de traducción abarca **New Foundations y
