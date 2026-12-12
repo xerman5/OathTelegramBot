@@ -64,6 +64,8 @@ BGG_POST_TITLE = re.compile(r"^(Review|Session): (.+?):: (.+)$")  # Reseñas e i
 BGG_POST_LABELS = {"Review": "Reseña", "Session": "Partida"}
 BGG_SKIPPED_FORUMS = re.compile(r"^(?:Find Players|Trades|Marketplace|Sales)", re.IGNORECASE)
 LEDER_LIMIT = 2  # Noticias de Leder sin Root, Ahoy ni Vast, dentro de 🦊
+BGG_HOT_URL = "https://boardgamegeek.com/xmlapi2/hot?type=boardgame"
+HOTNESS_TOP = 10
 YOUTUBE_SEARCH = "https://www.googleapis.com/youtube/v3/search"
 # Búsquedas fijas en la API de YouTube (100 unidades cada una; la cuota gratuita es de 10.000 al día).
 YOUTUBE_QUERIES = (
@@ -449,6 +451,11 @@ def summarize_with_gemini(items: list[NewsItem], history: list[dict], api_key: s
             }},
         },
     }
+    return call_gemini(api_key, prompt, schema, lambda response: validate_selection(items, response), "el resumen")
+
+
+def call_gemini(api_key: str, prompt: str, schema: dict, parse, label: str):
+    """Pide JSON a Gemini con reintentos ante saturación y modelos de respaldo."""
     payload = {
         "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {"responseMimeType": "application/json", "responseJsonSchema": schema},
@@ -460,15 +467,15 @@ def summarize_with_gemini(items: list[NewsItem], history: list[dict], api_key: s
                 result = post_json(url, payload, {"x-goog-api-key": api_key})
                 parts = result["candidates"][0]["content"]["parts"]
                 response = json.loads("".join(part.get("text", "") for part in parts if not part.get("thought")))
-                return validate_selection(items, response)
+                return parse(response)
             except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError) as error:
                 # Solo el tipo y el código HTTP: el error podría incluir la URL o la respuesta.
                 code = getattr(error, "code", "")
-                log.warning("Falló el resumen con %s, intento %s (%s %s).", model, attempt, type(error).__name__, code)
+                log.warning("Falló %s con %s, intento %s (%s %s).", label, model, attempt, type(error).__name__, code)
                 if attempt == GEMINI_ATTEMPTS or not (code in TRANSIENT_HTTP or isinstance(error, TimeoutError)):
                     break
                 time.sleep(GEMINI_RETRY_DELAY)
-    raise RuntimeError("Gemini no devolvió un resumen válido.")
+    raise RuntimeError(f"Gemini no devolvió {label}.")
 
 
 def validate_selection(items: list[NewsItem], response: dict) -> tuple[list[tuple[int, str, str]], list[tuple[int, str]]]:
@@ -493,12 +500,80 @@ def validate_selection(items: list[NewsItem], response: dict) -> tuple[list[tupl
     return list(featured.values()), list(mesa.values())[:MESA_LIMIT]
 
 
+def fetch_hotness(token: str) -> list[dict] | None:
+    """Lista de hotness de la portada de BGG (API oficial, requiere token)."""
+    request = urllib.request.Request(BGG_HOT_URL, headers={"Authorization": f"Bearer {token}", "User-Agent": "OathBot/1.0"})
+    try:
+        with urllib.request.urlopen(request, timeout=20) as response:
+            root = ET.fromstring(response.read())
+        ranking = [
+            {"id": item.get("id", ""), "rank": int(item.get("rank", "0")), "name": item.find("name").get("value", "")}
+            for item in root.findall("item")
+        ]
+    except (OSError, ValueError, ET.ParseError, AttributeError) as error:
+        log.warning("No se pudo leer la hotness de BGG (%s %s).", type(error).__name__, getattr(error, "code", ""))
+        return None
+    ranking = sorted((entry for entry in ranking if entry["id"].isdigit() and entry["rank"] > 0 and entry["name"]),
+                     key=lambda entry: entry["rank"])
+    return ranking or None
+
+
+def previous_hotness(history: list[dict]) -> list[dict] | None:
+    return next((edition["hotness"] for edition in reversed(history) if edition.get("hotness")), None)
+
+
+def hotness_movement(entry: dict, previous: list[dict] | None) -> str:
+    if previous is None:
+        return ""
+    ranks = {item["id"]: item["rank"] for item in previous}
+    if entry["id"] not in ranks:
+        return " 🆕"
+    delta = ranks[entry["id"]] - entry["rank"]
+    return f" ↑{delta}" if delta > 0 else f" ↓{-delta}" if delta < 0 else " ="
+
+
+def our_game_emoji(name: str) -> str:
+    return "🧌 " if TIER_A.search(name) else "🦊 " if RADAR_GAMES.search(name) else ""
+
+
+def format_hotness(ranking: list[dict], previous: list[dict] | None, comment: str = "") -> str:
+    def entry_text(entry: dict) -> str:
+        link = f'<a href="https://boardgamegeek.com/boardgame/{entry["id"]}">{html.escape(entry["name"])}</a>'
+        return f'{our_game_emoji(entry["name"])}{link}{hotness_movement(entry, previous)}'
+
+    lines = ["🔥 <b>Lo más caliente en la BGG</b>",
+             " · ".join(f'{entry["rank"]}. {entry_text(entry)}' for entry in ranking[:HOTNESS_TOP])]
+    ours = [entry for entry in ranking[HOTNESS_TOP:] if our_game_emoji(entry["name"])]
+    if ours:
+        lines.append(" · ".join(f'{entry_text(entry)}, puesto {entry["rank"]}' for entry in ours))
+    if comment:
+        lines.append(f"<i>{html.escape(comment)}</i>")
+    return "\n".join(lines)
+
+
+def hotness_comment(api_key: str, ranking: list[dict], previous: list[dict] | None) -> str:
+    """Una frase amena sobre la lista; si Gemini falla, la sección sale sin ella."""
+    data = [{"puesto": entry["rank"], "juego": entry["name"], "movimiento": hotness_movement(entry, previous).strip() or "sin datos"}
+            for entry in ranking[:20]]
+    prompt = (
+        "Escribe una sola frase breve y amena en español (máximo 140 caracteres) sobre la lista de juegos más "
+        "populares de BoardGameGeek esta semana, para un grupo de jugadores de Oath. Básate solo en estos datos "
+        "(↑ sube, ↓ baja, 🆕 entra, = repite). Si aparece un juego de Cole Wehrle o de Leder Games, menciónalo. "
+        "Sin emojis ni Markdown; no inventes datos.\n" + json.dumps(data, ensure_ascii=False)
+    )
+    schema = {"type": "object", "properties": {"comentario": {"type": "string"}}, "required": ["comentario"]}
+    try:
+        return call_gemini(api_key, prompt, schema, lambda response: clean_text(response["comentario"])[:160], "el comentario de hotness")
+    except RuntimeError:
+        return ""
+
+
 def item_link(item: NewsItem, text: str) -> str:
     return f'<a href="{html.escape(item.link)}">{html.escape(text)}</a>'
 
 
 def build_message(items: list[NewsItem], featured: list[tuple[int, str, str]], mesa: list[tuple[int, str]],
-                  cutoff: datetime) -> tuple[str, list[dict]]:
+                  cutoff: datetime, hotness: str = "") -> tuple[str, list[dict]]:
     by_section = {section: [] for section, *_ in SECTIONS}
     leder_count = 0
     for index, title, summary in featured:
@@ -534,6 +609,8 @@ def build_message(items: list[NewsItem], featured: list[tuple[int, str, str]], m
             lines.extend(("", "🎲 <b>También en la mesa</b>", " · ".join(item_link(item, label) for item, label in mesa_entries)))
             published.extend({"section": "mesa", "title": item.title, "link": item.link, "summary": label}
                              for item, label in mesa_entries)
+        if hotness:
+            lines.extend(("", hotness))
         message = "\n".join(lines)
         if len(message) <= MESSAGE_LIMIT:
             return message, published
@@ -603,6 +680,9 @@ def main() -> None:
             log.info("  Canal nuevo: %s | %s | %s", videos[0].source.name, feed, " · ".join(video.title[:70] for video in videos[:3]))
         in_window.extend(item for item in found if start <= item.published < cutoff)
     items = limit_mesa(select_items(group_bgg(in_window), start, cutoff, history))
+    bgg_token = os.environ.get("BGG_API_TOKEN", "")
+    ranking = fetch_hotness(bgg_token) if bgg_token else None
+    previous = previous_hotness(history)
     counts = {category: sum(item.category == category for item in items)
               for category in ("bgs", "radar", "leder", "creator", "bgg", "mesa")}
     log.info("Ventana [%s, %s): %s fuentes leídas, candidatos %s.", start.isoformat(), cutoff.isoformat(),
@@ -610,11 +690,14 @@ def main() -> None:
     if args.dry_run:
         for item in sorted(items, key=lambda item: (item.category, item.published)):
             print(f"[{item.category}] {item.published:%Y-%m-%d %H:%M} {item.source.name} — {item.title[:100]} — {item.link}")
+        if ranking:
+            print(format_hotness(ranking, previous))
         return
 
     try:
         featured, mesa = summarize_with_gemini(items, history, api_key) if items else ([], [])
-        message, published = build_message(items, featured, mesa, cutoff)
+        hotness = format_hotness(ranking, previous, hotness_comment(api_key, ranking, previous)) if ranking else ""
+        message, published = build_message(items, featured, mesa, cutoff, hotness)
         if args.preview:
             print(message)
             return
@@ -622,7 +705,10 @@ def main() -> None:
     except (OSError, ValueError, RuntimeError) as error:
         sys.exit(f"No se pudo publicar el resumen ({type(error).__name__}).")
 
-    history.append({"cutoff": cutoff.isoformat(), "items": published})
+    edition = {"cutoff": cutoff.isoformat(), "items": published}
+    if ranking:
+        edition["hotness"] = ranking[:50]
+    history.append(edition)
     history = prune_history(history, datetime.now(timezone.utc))
     temporary_history = HISTORY_FILE.with_suffix(".tmp")
     temporary_history.write_text(json.dumps(history, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

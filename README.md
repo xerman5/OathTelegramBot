@@ -166,6 +166,7 @@ En tu repo: **Settings → Secrets and variables → Actions → New repository 
 | `TELEGRAM_THREAD_ID`  | ID del tema del grupo, opcional |
 | `GEMINI_API_KEY`      | Clave de Gemini, necesaria para el resumen semanal |
 | `YOUTUBE_API_KEY`     | Opcional. Clave de YouTube Data API v3 para buscar vídeos por tema en el resumen |
+| `BGG_API_TOKEN`       | Opcional. Token de la API XML de BGG para la sección de hotness |
 
 No imprimas credenciales ni URLs que las contengan en los logs.
 
@@ -249,6 +250,7 @@ Unas palabras clave fijas del script reparten cada novedad en su sección:
 | 🦊 Root · Ahoy · Vast | Leder sobre esos juegos, más dos noticias de Leder como máximo. |
 | 🎙️ Creadores | Creadores que hablan de los juegos anteriores. |
 | 💬 En la BGG | Los hilos, reseñas y partidas más interesantes de BoardGameGeek. |
+| 🔥 Lo más caliente en la BGG | Con `BGG_API_TOKEN`: top 10 de la hotness con su movimiento semanal (↑ ↓ = 🆕), nuestros juegos del top 50 y una frase de Gemini. |
 | 🎲 También en la mesa | De 4 a 5 enlaces breves a piezas de creadores sobre otros juegos. |
 
 Con `YOUTUBE_API_KEY`, el script hace además 13 búsquedas fijas en la API de

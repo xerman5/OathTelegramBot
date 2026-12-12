@@ -280,6 +280,49 @@ class DigestTests(unittest.TestCase):
         self.assertEqual(models, ["gemini-3.8-flash", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"])
         self.assertEqual(sleep.call_count, 1)
 
+    def test_hotness_ranking_movement_and_our_games(self):
+        ranking = [{"id": str(n), "rank": n, "name": f"Juego {n}"} for n in range(1, 13)]
+        ranking[1]["name"] = "Arcs"
+        ranking[11]["name"] = "Oath: New Foundations"
+        previous = [{"id": "1", "rank": 1, "name": "Juego 1"}, {"id": "2", "rank": 5, "name": "Arcs"},
+                    {"id": "3", "rank": 2, "name": "Juego 3"}, {"id": "12", "rank": 20, "name": "Oath: New Foundations"}]
+        block = digest.format_hotness(ranking, previous, "Arcs sube <tres> puestos")
+        lines = block.split("\n")
+        self.assertEqual(lines[0], "🔥 <b>Lo más caliente en la BGG</b>")
+        self.assertIn('1. <a href="https://boardgamegeek.com/boardgame/1">Juego 1</a> =', lines[1])
+        self.assertIn('2. 🧌 <a href="https://boardgamegeek.com/boardgame/2">Arcs</a> ↑3', lines[1])
+        self.assertIn("Juego 3</a> ↓1", lines[1])
+        self.assertIn("Juego 4</a> 🆕", lines[1])
+        self.assertNotIn("Juego 11", block)
+        self.assertEqual(lines[2], '🧌 <a href="https://boardgamegeek.com/boardgame/12">Oath: New Foundations</a> ↑8, puesto 12')
+        self.assertEqual(lines[3], "<i>Arcs sube &lt;tres&gt; puestos</i>")
+        self.assertNotIn("↑", digest.format_hotness(ranking, None))
+        self.assertEqual(digest.previous_hotness([{"hotness": previous}, {"items": []}]), previous)
+
+    def test_hotness_is_read_from_the_official_api_with_token(self):
+        xml = b'''<items termsofuse="https://boardgamegeek.com/xmlapi/termsofuse">
+          <item id="359871" rank="2"><name value="Arcs"/></item>
+          <item id="224517" rank="1"><name value="Brass: Birmingham"/></item></items>'''
+        opened = []
+
+        class Response(io.BytesIO):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+        def fake_urlopen(request, timeout):
+            opened.append(request)
+            return Response(xml)
+
+        with patch.object(digest.urllib.request, "urlopen", fake_urlopen):
+            ranking = digest.fetch_hotness("token")
+        self.assertEqual([entry["name"] for entry in ranking], ["Brass: Birmingham", "Arcs"])
+        self.assertEqual(opened[0].get_header("Authorization"), "Bearer token")
+        message, _ = digest.build_message([], [], [], self.sunday, digest.format_hotness(ranking, None))
+        self.assertTrue(message.endswith("2. 🧌 <a href=\"https://boardgamegeek.com/boardgame/359871\">Arcs</a>"))
+
     def test_message_sections_format_and_limits(self):
         video = digest.Source("Heavy Cardboard", "creator", "https://example.test/hc")
         items = [self.news(self.official, "Arcs <update>", "https://example.test/a?x=1&y=2"),
