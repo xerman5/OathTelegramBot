@@ -9,7 +9,9 @@ Lee el guion de una edición en JSON y monta un MP4 vertical 4:5:
 El guion tiene la forma que se pedirá a Gemini (ver SCRIPT_SCHEMA); por ahora
 puede escribirse a mano. Chrome sin ventana dibuja los rótulos en HTML
 (tipografía y tildes sin depender de freetype) y ffmpeg anima las fotos y
-encadena las escenas con fundidos.
+encadena las escenas con fundidos. El movimiento usa perspective (fracciones de
+píxel) para que sea suave. La música la sintetiza digest_music.py; SIN_MUSICA=1
+la quita.
 
 Uso: python3 make_digest_video.py guion.json salida.mp4
 Requiere ffmpeg y Chrome o Chromium (CHROME_BIN si no está en su sitio).
@@ -29,9 +31,11 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
+from digest_music import make_music
+
 WIDTH, HEIGHT, FPS = 1080, 1350, 30
 PHOTO_HEIGHT = 700  # franja superior de las noticias con imagen
-READING_SPEED = 15  # caracteres por segundo, holgado para leer en el móvil
+READING_SPEED = 19  # caracteres por segundo, cómodo para leer en el móvil
 GALLERY_SECONDS = 1.8
 USER_AGENT = "OathTelegramBot/1.0 (+https://github.com/xerman5/OathTelegramBot)"
 CHROME_CANDIDATES = (
@@ -43,14 +47,14 @@ CHROME_CANDIDATES = (
 SCRIPT_SCHEMA = {
     "type": "object",
     "properties": {
-        "resumen": {"type": "string", "description": "2 o 3 frases, máximo 260 caracteres"},
+        "resumen": {"type": "string", "description": "1 o 2 frases, máximo 170 caracteres"},
         "noticias": {"type": "array", "minItems": 5, "maxItems": 10, "items": {
             "type": "object",
             "properties": {
                 "id": {"type": "integer", "description": "Índice de la novedad en el material"},
                 "seccion": {"type": "string", "description": "Dónde ocurrió: BGG, Bluesky, Buried Giant…"},
                 "titular": {"type": "string", "description": "Máximo 70 caracteres"},
-                "texto": {"type": "string", "description": "Párrafo de 2 a 4 frases, máximo 320 caracteres"},
+                "texto": {"type": "string", "description": "Párrafo de 2 o 3 frases, máximo 240 caracteres; usuarios con @"},
                 "foto": {"type": "integer", "description": "Índice de la foto que la ilustra, o -1"},
             },
             "required": ["id", "seccion", "titular", "texto", "foto"],
@@ -78,12 +82,13 @@ body {{ font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, 
 .body {{ font-size: 40px; line-height: 1.42; color: #e9dfc8; }}
 """
 
-# Movimientos de cámara, alternados para que la galería no se repita.
+# Movimientos de cámara (zoom, posición horizontal y vertical del encuadre,
+# de 0 a 1) en función del avance p, alternados para que no se repitan.
 MOTIONS = (
-    ("1+{a}*on/{f}", "iw/2-(iw/zoom/2)", "ih/2-(ih/zoom/2)"),            # acercar
-    ("1+{a}-{a}*on/{f}", "iw/2-(iw/zoom/2)", "ih/2-(ih/zoom/2)"),        # alejar
-    ("1+{a}", "(iw-iw/zoom)*on/{f}", "ih/2-(ih/zoom/2)"),                # izquierda a derecha
-    ("1+{a}", "(iw-iw/zoom)*(1-on/{f})", "(ih-ih/zoom)*on/{f}"),         # diagonal
+    ("1+{a}*{p}", "0.5", "0.5"),          # acercar
+    ("1+{a}*(1-{p})", "0.5", "0.5"),      # alejar
+    ("1+{a}", "{p}", "0.5"),              # izquierda a derecha
+    ("1+{a}", "1-{p}", "{p}"),            # diagonal
 )
 
 
@@ -188,6 +193,36 @@ def render_png(chrome: str, markup: str, target: Path) -> None:
         check=True, capture_output=True)
 
 
+def camera(motion: int, zoom: float, frames: int) -> str:
+    """Encuadre animado con perspective, que interpola por fracciones de píxel.
+
+    zoompan redondea el encuadre a píxeles enteros y, en movimientos lentos,
+    la imagen avanza a saltos; aquí cada fotograma desplaza las cuatro esquinas
+    de forma continua.
+    """
+    progress = f"(in/{frames})"
+    z, fx, fy = (part.format(a=zoom, p=progress) for part in MOTIONS[motion % len(MOTIONS)])
+    width, height = f"(W/({z}))", f"(H/({z}))"
+    left, top = f"((W-{width})*({fx}))", f"((H-{height})*({fy}))"
+    right, bottom = f"({left}+{width})", f"({top}+{height})"
+    corners = (left, top, right, top, left, bottom, right, bottom)
+    names = ("x0", "y0", "x1", "y1", "x2", "y2", "x3", "y3")
+    return "perspective=" + ":".join(f"{n}='{c}'" for n, c in zip(names, corners)) + ":interpolation=cubic:eval=frame"
+
+
+def compose_still(photo: Path, box: int, target: Path) -> None:
+    """Foto entera sobre su versión desenfocada, al doble de tamaño para animarla con nitidez."""
+    width, height = WIDTH * 2, box * 2
+    subprocess.run(
+        ["ffmpeg", "-y", "-loglevel", "error", "-i", str(photo), "-filter_complex",
+         f"[0:v]split[a][b];"
+         f"[a]scale={width}:{height}:force_original_aspect_ratio=increase,crop={width}:{height},"
+         f"gblur=sigma=60,eq=brightness=-0.12[bg];"
+         f"[b]scale={width}:{height}:force_original_aspect_ratio=decrease[fg];"
+         f"[bg][fg]overlay=(W-w)/2:(H-h)/2", "-frames:v", "1", str(target)],
+        check=True)
+
+
 def render_scene(scene: Scene, overlay: Path, target: Path) -> None:
     frames = round(scene.seconds * FPS)
     if scene.photo is None:
@@ -196,27 +231,40 @@ def render_scene(scene: Scene, overlay: Path, target: Path) -> None:
         inputs = ["-loop", "1", "-framerate", str(FPS), "-i", str(overlay)]
     else:
         box = scene.box_height
-        zoom, x, y = (part.format(a=scene.zoom, f=frames) for part in MOTIONS[scene.motion % len(MOTIONS)])
-        # Foto entera sobre su versión desenfocada; zoom sobre el doble de tamaño para que no tiemble.
+        still = target.with_suffix(".png")
+        compose_still(scene.photo, box, still)
         graph = (
-            f"[0:v]split[a][b];"
-            f"[a]scale={WIDTH}:{box}:force_original_aspect_ratio=increase,crop={WIDTH}:{box},"
-            f"gblur=sigma=40,eq=brightness=-0.12[bg];"
-            f"[b]scale={WIDTH}:{box}:force_original_aspect_ratio=decrease[fg];"
-            f"[bg][fg]overlay=(W-w)/2:(H-h)/2,scale={WIDTH * 2}:{box * 2},"
-            f"zoompan=z='{zoom}':x='{x}':y='{y}':d={frames}:s={WIDTH}x{box}:fps={FPS},"
+            f"[0:v]{camera(scene.motion, scene.zoom, frames)},scale={WIDTH}:{box},"
             f"pad={WIDTH}:{HEIGHT}:0:0:color=0x0e0f0b[kb];"
             f"[1:v]format=rgba,fade=in:st=0.3:d=0.5:alpha=1[ov];"
             f"[kb][ov]overlay=0:0:shortest=1,format=yuv420p[v]")
-        inputs = ["-i", str(scene.photo), "-loop", "1", "-framerate", str(FPS), "-i", str(overlay)]
+        inputs = ["-loop", "1", "-framerate", str(FPS), "-i", str(still),
+                  "-loop", "1", "-framerate", str(FPS), "-i", str(overlay)]
     subprocess.run(
         ["ffmpeg", "-y", "-loglevel", "error", *inputs, "-filter_complex", graph, "-map", "[v]",
          "-frames:v", str(frames), "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", str(target)],
         check=True)
 
 
-def join_scenes(clips: list[Path], scenes: list[Scene], target: Path) -> float:
-    """Encadena las escenas con fundidos y añade una pista de audio muda."""
+def music_graph(first_input: int, total: float, gallery_start: float | None) -> str:
+    """Base en bucle con reverberación; el tambor entra con la galería. Fundidos al principio y al final."""
+    base, drums = f"[{first_input}:a]", f"[{first_input + 1}:a]"
+    graph = (f"{base}atrim=0:{total:.3f},lowpass=f=5200,"
+             f"aecho=0.8:0.75:70|140|260:0.30|0.22|0.14,volume=0.55[base]")
+    if gallery_start is None:
+        mix = "[base]anull[mix]"
+    else:
+        delay = int(gallery_start * 1000)
+        graph += (f";{drums}atrim=0:{max(0.1, total - gallery_start):.3f},afade=t=in:d=0.4,"
+                  f"lowpass=f=3000,volume=0.6,adelay={delay}:all=1[drums]")
+        mix = "[base][drums]amix=inputs=2:duration=first:normalize=0[mix]"
+    return (f"{graph};{mix};[mix]afade=t=in:d=2,afade=t=out:st={max(0.0, total - 3):.3f}:d=3,"
+            f"alimiter=limit=0.9,aformat=channel_layouts=stereo[a]")
+
+
+def join_scenes(clips: list[Path], scenes: list[Scene], target: Path, music: tuple[Path, Path] | None = None,
+                gallery_scene: int | None = None) -> float:
+    """Encadena las escenas con fundidos y añade la música (o una pista muda)."""
     inputs, chain, offset, last = [], [], 0.0, "[0:v]"
     for clip in clips:
         inputs += ["-i", str(clip)]
@@ -227,37 +275,47 @@ def join_scenes(clips: list[Path], scenes: list[Scene], target: Path) -> float:
         chain.append(f"{last}[{index}:v]xfade=transition=fade:duration={fade}:offset={offset:.3f}{label}")
         last = label
     total = sum(s.seconds for s in scenes) - sum(s.fade for s in scenes[1:])
+    if music:
+        gallery_start = None
+        if gallery_scene is not None:
+            gallery_start = sum(s.seconds for s in scenes[:gallery_scene]) - sum(s.fade for s in scenes[1:gallery_scene + 1])
+        inputs += ["-stream_loop", "-1", "-i", str(music[0]), "-stream_loop", "-1", "-i", str(music[1])]
+        chain.append(music_graph(len(clips), total, gallery_start))
+        audio = "[a]"
+    else:
+        inputs += ["-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo"]
+        audio = f"{len(clips)}:a"
     subprocess.run(
-        ["ffmpeg", "-y", "-loglevel", "error", *inputs, "-f", "lavfi", "-i",
-         "anullsrc=r=48000:cl=stereo", "-filter_complex", ";".join(chain), "-map", last,
-         "-map", f"{len(clips)}:a", "-t", f"{total:.3f}", "-c:v", "libx264", "-preset", "medium",
-         "-crf", "22", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "64k",
+        ["ffmpeg", "-y", "-loglevel", "error", *inputs, "-filter_complex", ";".join(chain), "-map", last,
+         "-map", audio, "-t", f"{total:.3f}", "-c:v", "libx264", "-preset", "medium",
+         "-crf", "22", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k",
          "-movflags", "+faststart", str(target)],
         check=True)
     return total
 
 
-def build_scenes(script: dict, files: dict[str, Path | None]) -> list[Scene]:
+def build_scenes(script: dict, files: dict[str, Path | None]) -> tuple[list[Scene], int | None]:
     photos = script["fotos"]
     usable = [i for i, p in enumerate(photos) if files.get(p["url"])]
     backdrop = files[photos[usable[0]]["url"]] if usable else None
-    scenes = [Scene(max(6.0, 2.5 + len(script["resumen"]) / READING_SPEED),
+    scenes = [Scene(max(5.0, 1.5 + len(script["resumen"]) / READING_SPEED),
                     cover_html(script["titulo"], script["fecha"], script["resumen"], backdrop))]
     stories = script["noticias"]
     for number, story in enumerate(stories, 1):
         photo = files.get(photos[story["foto"]]["url"]) if story["foto"] >= 0 else None
-        seconds = 3.0 + (len(story["titular"]) + len(story["texto"])) / READING_SPEED
+        seconds = 2.0 + (len(story["titular"]) + len(story["texto"])) / READING_SPEED
         scenes.append(Scene(seconds, story_html(story["seccion"], story["titular"], story["texto"], number,
                                                 len(stories), photo is not None, backdrop),
                             photo, box_height=PHOTO_HEIGHT, motion=number, zoom=0.08))
     gallery = [i for i in script["galeria"] if i in usable]
     if gallery:
+        gallery_scene = len(scenes)
         scenes.append(Scene(1.6, gallery_title_html(files[photos[gallery[0]]["url"]])))
         for turn, index in enumerate(gallery):
             scenes.append(Scene(GALLERY_SECONDS, gallery_overlay_html(photos[index]["credito"]),
                                 files[photos[index]["url"]], motion=turn, zoom=0.16, fade=0.35))
-    scenes.append(Scene(3.0, closing_html(script["titulo"], backdrop)))
-    return scenes
+    scenes.append(Scene(3.5, closing_html(script["titulo"], backdrop)))
+    return scenes, (gallery_scene if gallery else None)
 
 
 def main(argv: list[str]) -> int:
@@ -273,7 +331,8 @@ def main(argv: list[str]) -> int:
         with ThreadPoolExecutor(max_workers=8) as pool:
             downloaded = pool.map(lambda pair: download(pair[1], folder, f"foto{pair[0]:02d}"), enumerate(urls))
         files = dict(zip(urls, downloaded))
-        scenes = build_scenes(script, files)
+        scenes, gallery_scene = build_scenes(script, files)
+        music = None if os.environ.get("SIN_MUSICA") else make_music(folder)
 
         def render(pair: tuple[int, Scene]) -> Path:
             number, scene = pair
@@ -285,7 +344,7 @@ def main(argv: list[str]) -> int:
 
         with ThreadPoolExecutor(max_workers=4) as pool:
             clips = list(pool.map(render, enumerate(scenes)))
-        total = join_scenes(clips, scenes, output)
+        total = join_scenes(clips, scenes, output, music, gallery_scene)
     print(f"Vídeo listo: {output} ({len(scenes)} escenas, {total:.0f} s, "
           f"{output.stat().st_size / 1_048_576:.1f} MB)")
     return 0
