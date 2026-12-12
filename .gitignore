@@ -241,3 +241,6 @@ __marimo__/
 
 # Copia del repositorio privado (Actions): nunca en el repositorio público
 /private/
+
+# Vídeo de la vista previa del resumen
+video_preview.mp4

@@ -72,7 +72,8 @@ SCRIPT_SCHEMA = {
 BASE_CSS = f"""
 * {{ margin: 0; box-sizing: border-box; }}
 html, body {{ width: {WIDTH}px; height: {HEIGHT}px; background: transparent; overflow: hidden; }}
-body {{ font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "DejaVu Serif", serif;
+body {{ font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "P052", "TeX Gyre Pagella", Georgia,
+        "DejaVu Serif", serif;
         color: #2a2216; }}
 .accent {{ color: #9a3f1c; }}
 .rule {{ width: 160px; height: 3px; background: #9a3f1c; margin: 30px 0; }}
@@ -113,7 +114,7 @@ def find_chrome() -> str:
     for candidate in (os.environ.get("CHROME_BIN", ""), *CHROME_CANDIDATES):
         if candidate and (Path(candidate).exists() or shutil.which(candidate)):
             return candidate
-    raise SystemExit("No encuentro Chrome ni Chromium (define CHROME_BIN).")
+    raise RuntimeError("No encuentro Chrome ni Chromium (define CHROME_BIN).")
 
 
 def page(body: str) -> str:
@@ -335,12 +336,9 @@ def build_scenes(script: dict, files: dict[str, Path | None]) -> tuple[list[Scen
     return scenes, (gallery_scene if gallery else None)
 
 
-def main(argv: list[str]) -> int:
-    if len(argv) != 3:
-        print(__doc__)
-        return 2
-    script = json.loads(Path(argv[1]).read_text(encoding="utf-8"))
-    output = Path(argv[2]).resolve()
+def render_video(script: dict, output: Path) -> float:
+    """Monta el vídeo del guion en output y devuelve su duración en segundos."""
+    output = output.resolve()
     chrome = find_chrome()
     with tempfile.TemporaryDirectory(prefix="video-cronicas-") as tmp:
         folder = Path(tmp)
@@ -362,7 +360,17 @@ def main(argv: list[str]) -> int:
         with ThreadPoolExecutor(max_workers=4) as pool:
             clips = list(pool.map(render, enumerate(scenes)))
         total = join_scenes(clips, scenes, output, music, gallery_scene)
-    print(f"Vídeo listo: {output} ({len(scenes)} escenas, {total:.0f} s, "
+    return total
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) != 3:
+        print(__doc__)
+        return 2
+    script = json.loads(Path(argv[1]).read_text(encoding="utf-8"))
+    output = Path(argv[2]).resolve()
+    total = render_video(script, output)
+    print(f"Vídeo listo: {output} ({total:.0f} s, "
           f"{output.stat().st_size / 1_048_576:.1f} MB)")
     return 0
 

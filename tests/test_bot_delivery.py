@@ -473,11 +473,26 @@ class DigestTests(unittest.TestCase):
         self.assertLessEqual(len(message), digest.MESSAGE_LIMIT)
         self.assertEqual(sum(p["section"] == "bgs" for p in published), 6)
 
-    def run_main(self, path, argv, post_side_effect, photos=()):
+    def run_main(self, path, argv, post_side_effect, photos=(), video=None, video_sent=True, calls=None):
         news = digest.NewsItem(self.official, "Novedades de Oath", "https://example.test/news",
                                self.sunday - timedelta(days=1), photos=tuple(photos))
         picked = [(news, photo, "Foto del puesto") for photo in photos]
-        config = {"TELEGRAM_BOT_TOKEN": "test", "TELEGRAM_CHAT_ID": "test", "GEMINI_API_KEY": "test"}
+        config = {"TELEGRAM_BOT_TOKEN": "test", "TELEGRAM_CHAT_ID": "test", "GEMINI_API_KEY": "test",
+                  "DIGEST_VIDEO": "1" if video else "0"}
+        calls = calls if calls is not None else []
+
+        def post(url, params, *args):
+            calls.append(url.rsplit("/", 1)[-1])
+            outcome = post_effects.pop(0)
+            if isinstance(outcome, Exception):
+                raise outcome
+            return outcome
+
+        def upload(*args):
+            calls.append("sendVideo")
+            return video_sent
+
+        post_effects = list(post_side_effect)
         with (
             patch.dict(digest.os.environ, config),
             patch.object(digest.sys, "argv", ["send_weekly_digestv3.py", *argv]),
@@ -486,13 +501,17 @@ class DigestTests(unittest.TestCase):
             patch.object(digest, "load_sources", return_value=(self.official,)),
             patch.object(digest, "fetch_source", return_value=[news]),
             patch.object(digest, "summarize_with_gemini", return_value=([(0, "Novedades de Oath")], [], "Crónica de la semana.")),
-            patch.object(digest, "post_json", side_effect=post_side_effect) as post,
+            patch.object(digest, "post_json", side_effect=post) as posted,
             patch.object(digest, "pick_photos", return_value=picked),
             patch.object(digest, "search_bluesky_photos", return_value=[]),
+            patch.object(digest, "make_edition_video", return_value=video) as made,
+            patch.object(digest, "send_video", side_effect=upload),
         ):
             clock.now.return_value = self.sunday
             digest.main()
-        return post
+        if not video:
+            made.assert_not_called()
+        return posted
 
     def test_history_is_persisted_after_success_and_prevents_rerun(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -530,6 +549,109 @@ class DigestTests(unittest.TestCase):
             post = self.run_main(path, ["--test-send"], [{"ok": True}, {"ok": True}], [photo])
             self.assertEqual([call.args[0].rsplit("/", 1)[-1] for call in post.call_args_list], ["sendMessage", "sendPhoto"])
             self.assertEqual(path.read_text(), saved)
+
+    def video_script(self):
+        return {"titulo": digest.DIGEST_TITLE, "fecha": "Edición", "resumen": "Semana intensa.", "duracion": 90.0,
+                "noticias": [{"seccion": "Buried Giant", "titular": "Novedades", "texto": "Texto.", "fotos": [0]}],
+                "galeria": [1], "fotos": [
+                    {"url": "https://cdn.test/a.jpg", "credito": "Cole Wehrle en Bluesky", "enlace": "https://example.test/a"},
+                    {"url": "https://cdn.test/b.jpg", "credito": "@ana en Bluesky", "enlace": "https://example.test/b"}]}
+
+    def test_video_opens_the_edition_and_replaces_the_album(self):
+        photo = digest.Photo("https://cdn.test/booth.jpg", "https://cdn.test/t.jpg", "Cole Wehrle en Bluesky")
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "digest_history.json"
+            calls = []
+            self.run_main(path, [], [{"ok": True}], [photo], video=self.video_script(), calls=calls)
+            self.assertEqual(calls, ["sendVideo", "sendMessage"])
+            saved = json.loads(path.read_text())[0]["items"]
+            self.assertEqual([item["photo"] for item in saved if item["section"] == "video"],
+                             ["https://cdn.test/a.jpg", "https://cdn.test/b.jpg"])
+            self.assertFalse(any(item["section"] == "fotos" for item in saved))
+
+    def test_album_is_sent_when_the_video_fails(self):
+        photo = digest.Photo("https://cdn.test/booth.jpg", "https://cdn.test/t.jpg", "Cole Wehrle en Bluesky")
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "digest_history.json"
+            calls = []
+            self.run_main(path, [], [{"ok": True}, {"ok": True}], [photo], video=self.video_script(),
+                          video_sent=False, calls=calls)
+            self.assertEqual(calls, ["sendVideo", "sendMessage", "sendPhoto"])
+            sections = [item["section"] for item in json.loads(path.read_text())[0]["items"]]
+            self.assertIn("fotos", sections)
+            self.assertNotIn("video", sections)
+
+    def test_group_bgg_keeps_the_thread_messages_for_the_video(self):
+        source = digest.Source("BGG · Oath", "bgg", "https://boardgamegeek.com/rss/thing/291572")
+        posts = [digest.NewsItem(source, title, "https://boardgamegeek.com/thread/42/article/1", self.wednesday + timedelta(hours=hour),
+                                 excerpt)
+                 for hour, title, excerpt in (
+                     (2, "Reply: Oath:: General:: Re: Back to base?", "by bob No reason to go back."),
+                     (1, "Thread: Oath:: General:: Back to base?", "by ana Is there a reason?"))]
+        thread = digest.group_bgg(posts)[0]
+        self.assertEqual(thread.posts, ("by ana Is there a reason?", "by bob No reason to go back."))
+
+    def video_material(self):
+        items = [digest.NewsItem(self.official, f"Noticia {n}", f"https://example.test/{n}", self.wednesday) for n in range(4)]
+        items.append(digest.NewsItem(digest.Source("Otro canal", "creator", "https://example.test/m"),
+                                     "Review of another game", "https://example.test/mesa", self.wednesday))
+        candidates = [(items[n % 4], digest.Photo(f"https://cdn.test/{n}.jpg", f"https://cdn.test/t{n}.jpg",
+                                                  f"@autor{n} en Bluesky")) for n in range(4)]
+        return items, candidates
+
+    def test_video_script_keeps_valid_stories_and_unused_photos(self):
+        items, candidates = self.video_material()
+        story = lambda index, photos: {"id": index, "seccion": "Foros de BGG", "titular": f"Titular {index}",
+                                       "texto": "Ánimo en el foro.", "fotos": photos}
+        response = {"resumen": "Una semana con reseñas.", "galeria": [1, 2, 3, 9], "noticias": [
+            story(0, [2, 2, 7]), story(0, [3]), story(4, []), story(1, [2]), story(2, [1]), story(99, [])]}
+        with patch.object(digest, "categorize", side_effect=lambda source, title: "mesa" if "another" in title else "bgs"):
+            script = digest.validate_video_script(items, candidates, {0, 1, 2, 3}, response, self.wednesday)
+        self.assertEqual([s["titular"] for s in script["noticias"]], ["Titular 0", "Titular 1", "Titular 2"])
+        self.assertEqual([s["fotos"] for s in script["noticias"]], [[0], [], [1]])
+        self.assertEqual(script["galeria"], [2])
+        self.assertEqual([photo["url"] for photo in script["fotos"]],
+                         ["https://cdn.test/2.jpg", "https://cdn.test/1.jpg", "https://cdn.test/3.jpg"])
+        self.assertEqual(script["titulo"], digest.DIGEST_TITLE)
+
+    def test_video_script_rejects_thin_or_unaccented_answers(self):
+        items, candidates = self.video_material()
+        story = lambda index, text: {"id": index, "seccion": "BGG", "titular": "T", "texto": text, "fotos": []}
+        with self.assertRaises(ValueError):
+            digest.validate_video_script(items, candidates, set(), {"resumen": "Reseñas.", "galeria": [],
+                                         "noticias": [story(0, "Ánimo."), story(1, "Ánimo.")]}, self.wednesday)
+        plain = "Una semana tranquila con partidas y preguntas de reglas en los foros de la comunidad"
+        with self.assertRaises(ValueError):
+            digest.validate_video_script(items, candidates, set(), {"resumen": plain, "galeria": [],
+                                         "noticias": [story(n, plain) for n in range(3)]}, self.wednesday)
+
+    def test_long_video_paragraphs_are_trimmed_at_a_sentence(self):
+        text = "Primera frase completa. " * 20
+        trimmed = digest.trim_sentences(text.strip(), 100)
+        self.assertTrue(trimmed.endswith("completa."))
+        self.assertLessEqual(len(trimmed), 100)
+
+    def test_send_video_uploads_the_file_as_multipart(self):
+        class Response(io.BytesIO):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+        with tempfile.TemporaryDirectory() as directory:
+            video = Path(directory) / "v.mp4"
+            video.write_bytes(b"MP4DATA")
+            with patch.object(digest.urllib.request, "urlopen", return_value=Response(b'{"ok": true}')) as opened:
+                self.assertTrue(digest.send_video("token", "chat", video, "<b>Crónicas</b>", 91.6))
+            request = opened.call_args.args[0]
+            self.assertTrue(request.full_url.endswith("/sendVideo"))
+            self.assertIn("multipart/form-data", request.headers["Content-type"])
+            self.assertIn(b"MP4DATA", request.data)
+            self.assertIn(b'name="duration"\r\n\r\n92', request.data)
+            self.assertIn("<b>Crónicas</b>".encode(), request.data)
+            with patch.object(digest.urllib.request, "urlopen", side_effect=OSError("413")):
+                self.assertFalse(digest.send_video("token", "chat", video, "c", 10))
 
     def test_preview_prints_without_sending_or_saving(self):
         with tempfile.TemporaryDirectory() as directory:
