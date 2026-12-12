@@ -224,6 +224,22 @@ class DigestTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             digest.validate_selection(items, {"destacadas": [{"id": 1, "titular": "X", "resumen": "Y"}], "mesa": []})
 
+    def test_gemini_retries_saturation_then_falls_back(self):
+        items = [self.news(self.official, "Oath news", "https://example.test/a")]
+        busy = digest.urllib.error.HTTPError("https://example.test", 503, "busy", {}, None)
+        forbidden = digest.urllib.error.HTTPError("https://example.test", 404, "missing", {}, None)
+        answer = {"candidates": [{"content": {"parts": [{"text": json.dumps(
+            {"destacadas": [{"id": 0, "titular": "T", "resumen": "R"}], "mesa": []})}]}}]}
+        with (
+            patch.object(digest, "post_json", side_effect=[busy, busy, forbidden, answer]) as post,
+            patch.object(digest.time, "sleep") as sleep,
+        ):
+            featured, _ = digest.summarize_with_gemini(items, [], "key")
+        self.assertEqual(featured, [(0, "T", "R")])
+        models = [call.args[0].rsplit("/", 1)[-1].split(":")[0] for call in post.call_args_list]
+        self.assertEqual(models, ["gemini-3.8-flash", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"])
+        self.assertEqual(sleep.call_count, 1)
+
     def test_message_sections_format_and_limits(self):
         video = digest.Source("Heavy Cardboard", "creator", "https://example.test/hc")
         items = [self.news(self.official, "Arcs <update>", "https://example.test/a?x=1&y=2"),

@@ -12,6 +12,7 @@ import logging
 import os
 import re
 import sys
+import time
 import unicodedata
 import urllib.parse
 import urllib.request
@@ -32,7 +33,10 @@ RECOVERY_DAYS = 14  # Si un envío falla, la edición siguiente recupera hasta d
 EDITION_HOUR, EDITION_MINUTE = 16, 23  # UTC, igual que el cron de Actions
 HISTORY_FILE = Path("digest_history.json")
 SOURCES_FILE = Path("digest_sources.json")
-GEMINI_MODELS = ("gemini-3.8-flash", "gemini-3.6-flash")
+GEMINI_MODELS = ("gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite")
+GEMINI_ATTEMPTS = 2  # Por modelo, ante saturación (429/5xx) o tiempo agotado
+GEMINI_RETRY_DELAY = 30  # Segundos
+TRANSIENT_HTTP = {429, 500, 502, 503, 504}
 BSKY_API = "https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed"
 MESSAGE_LIMIT = 4000  # Telegram admite 4096; dejamos margen
 WEEKDAYS = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
@@ -346,7 +350,7 @@ def post_json(url: str, payload: dict, headers: dict | None = None) -> dict:
         url, data=json.dumps(payload).encode(), method="POST",
         headers={"Content-Type": "application/json", **(headers or {})},
     )
-    with urllib.request.urlopen(request, timeout=90) as response:
+    with urllib.request.urlopen(request, timeout=120) as response:
         return json.load(response)
 
 
@@ -402,14 +406,19 @@ def summarize_with_gemini(items: list[NewsItem], history: list[dict], api_key: s
     }
     for model in GEMINI_MODELS:
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-        try:
-            result = post_json(url, payload, {"x-goog-api-key": api_key})
-            parts = result["candidates"][0]["content"]["parts"]
-            response = json.loads("".join(part.get("text", "") for part in parts if not part.get("thought")))
-            return validate_selection(items, response)
-        except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError) as error:
-            # Solo el tipo y el código HTTP: el error podría incluir la URL o la respuesta.
-            log.warning("Falló el resumen con %s (%s %s).", model, type(error).__name__, getattr(error, "code", ""))
+        for attempt in range(1, GEMINI_ATTEMPTS + 1):
+            try:
+                result = post_json(url, payload, {"x-goog-api-key": api_key})
+                parts = result["candidates"][0]["content"]["parts"]
+                response = json.loads("".join(part.get("text", "") for part in parts if not part.get("thought")))
+                return validate_selection(items, response)
+            except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError) as error:
+                # Solo el tipo y el código HTTP: el error podría incluir la URL o la respuesta.
+                code = getattr(error, "code", "")
+                log.warning("Falló el resumen con %s, intento %s (%s %s).", model, attempt, type(error).__name__, code)
+                if attempt == GEMINI_ATTEMPTS or not (code in TRANSIENT_HTTP or isinstance(error, TimeoutError)):
+                    break
+                time.sleep(GEMINI_RETRY_DELAY)
     raise RuntimeError("Gemini no devolvió un resumen válido.")
 
 
