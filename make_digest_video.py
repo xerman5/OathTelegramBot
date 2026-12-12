@@ -40,6 +40,8 @@ GALLERY_SECONDS = 2.8
 PHOTO_FADE = 0.5    # fundido entre fotos de una misma noticia
 MIN_PHOTO_SECONDS = 3.0
 PAPER = "#f1e8d6"
+CHROME_TIMEOUT, CHROME_ATTEMPTS = 60, 2
+FFMPEG_TIMEOUT = 600
 USER_AGENT = "OathTelegramBot/1.0 (+https://github.com/xerman5/OathTelegramBot)"
 CHROME_CANDIDATES = (
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
@@ -193,11 +195,21 @@ def download(url: str, folder: Path, name: str) -> Path | None:
 def render_png(chrome: str, markup: str, target: Path) -> None:
     source = target.with_suffix(".html")
     source.write_text(markup, encoding="utf-8")
-    subprocess.run(
-        [chrome, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-sandbox",
-         "--force-device-scale-factor=1", "--default-background-color=00000000",
-         f"--window-size={WIDTH},{HEIGHT}", f"--screenshot={target}", source.as_uri()],
-        check=True, capture_output=True)
+    # Chrome headless a veces se queda colgado sin terminar: perfil propio,
+    # límite de tiempo y un segundo intento antes de abandonar el vídeo.
+    for attempt in range(CHROME_ATTEMPTS):
+        with tempfile.TemporaryDirectory(prefix="chrome-") as profile:
+            try:
+                subprocess.run(
+                    [chrome, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-sandbox",
+                     "--no-first-run", "--no-default-browser-check", f"--user-data-dir={profile}",
+                     "--force-device-scale-factor=1", "--default-background-color=00000000",
+                     f"--window-size={WIDTH},{HEIGHT}", f"--screenshot={target}", source.as_uri()],
+                    check=True, capture_output=True, timeout=CHROME_TIMEOUT)
+                return
+            except subprocess.TimeoutExpired:
+                if attempt == CHROME_ATTEMPTS - 1:
+                    raise
 
 
 def camera(motion: int, zoom: float, frames: int) -> str:
@@ -227,7 +239,7 @@ def compose_still(photo: Path, box: int, target: Path) -> None:
          f"gblur=sigma=60,eq=brightness=0.06:saturation=0.75[bg];"
          f"[b]scale={width}:{height}:force_original_aspect_ratio=decrease[fg];"
          f"[bg][fg]overlay=(W-w)/2:(H-h)/2", "-frames:v", "1", str(target)],
-        check=True)
+        check=True, timeout=FFMPEG_TIMEOUT)
 
 
 def render_scene(scene: Scene, overlay: Path, target: Path) -> None:
@@ -259,7 +271,7 @@ def render_scene(scene: Scene, overlay: Path, target: Path) -> None:
     subprocess.run(
         ["ffmpeg", "-y", "-loglevel", "error", *inputs, "-filter_complex", graph, "-map", "[v]",
          "-frames:v", str(frames), "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", str(target)],
-        check=True)
+        check=True, timeout=FFMPEG_TIMEOUT)
 
 
 def music_graph(first_input: int, total: float, gallery_start: float | None) -> str:
@@ -306,7 +318,7 @@ def join_scenes(clips: list[Path], scenes: list[Scene], target: Path, music: tup
          "-map", audio, "-t", f"{total:.3f}", "-c:v", "libx264", "-preset", "medium",
          "-crf", "22", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k",
          "-movflags", "+faststart", str(target)],
-        check=True)
+        check=True, timeout=FFMPEG_TIMEOUT)
     return total
 
 

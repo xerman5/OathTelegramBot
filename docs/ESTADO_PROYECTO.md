@@ -17,7 +17,11 @@ del boletín no se usa como lugar y cada sitio va por su nombre. El formato se
 seguirá puliendo con la edición del miércoles 16/12, que traerá más noticias.
 El 12/12/2026 el boletín pasó a llamarse **Crónicas de más allá de las Tierras
 Fronterizas** y los créditos de usuarios llevan @. En la rama
-`explora/video-resumen` se prueba una versión en vídeo, aún sin integrar.
+`explora/video-resumen` está la versión en vídeo: Gemini escribe el guion
+(resumen, noticias con párrafo y fotos, galería) y Actions lo monta con ffmpeg y
+Chrome, con música sintética. Va antes del texto y sustituye al álbum. La
+maqueta quedó aprobada el 12/12/2026; falta validar el guion de Gemini con una
+vista previa antes de unirla a `main`.
 
 La evolución acordada es traducir cartas al español y crear versiones
 tradumaquetadas de fans. El trabajo de traducción abarca **New Foundations y

@@ -938,7 +938,7 @@ def make_edition_video(api_key: str, items: list[NewsItem], candidates: list[tup
 
         script = write_video_script(api_key, items, candidates, cutoff)
         script["duracion"] = render_video(script, output)
-    except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as error:
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
         log.warning("No se pudo crear el vídeo (%s).", type(error).__name__)
         return None
     size = output.stat().st_size

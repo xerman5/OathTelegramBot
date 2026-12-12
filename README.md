@@ -39,6 +39,8 @@ send_daily_card.py          ← script principal (stdlib puro, sin pip)
 restore_nf_images.py        ← recupera y verifica los PNG de New Foundations
 generate_cards.py           ← reconstruye y actualiza el catálogo público
 send_weekly_digestv3.py     ← versión activa del resumen semanal
+make_digest_video.py        ← monta el vídeo del resumen (ffmpeg + Chrome)
+digest_music.py             ← música sintética del vídeo
 send_weekly_digest.py       ← implementación anterior
 send_weekly_digestv2.py     ← implementación anterior
 oath_cards.json             ← exportación de 330 cartas del juego base y Denizen Pack
@@ -305,6 +307,40 @@ repetidos y evita volver a publicar el mismo corte. Gemini compara con las
 Si un envío falla, el siguiente corte recupera novedades del intervalo
 anterior, hasta un máximo de catorce días.
 
+### Vídeo de la edición
+
+Cada edición abre con un vídeo vertical (4:5, unos dos minutos) que va antes del
+texto y sustituye al álbum:
+
+1. Cabecera: título, fecha y un resumen de la semana en una o dos frases.
+2. De 5 a 10 noticias: sección, titular, un párrafo de hasta 240 caracteres y
+   sus fotos, que se encadenan con un zoom lento. Los usuarios llevan @.
+3. Galería: de 6 a 12 fotos de unos 2,8 s, con movimientos alternos y crédito.
+4. Cierre: los enlaces están en el mensaje de abajo.
+
+Gemini escribe el guion (`write_video_script`, nivel gratuito de Flash): lee las
+novedades, con hasta ocho mensajes de cada hilo de la BGG y su autor, y mira las
+miniaturas para asignar fotos a cada noticia y elegir la galería. El script
+valida el guion (identificadores reales, fotos sin repetir, longitudes y
+tildes); si no es válido, prueba otro modelo. `make_digest_video.py` lo monta:
+Chrome sin ventana dibuja los rótulos en HTML (fondo de pergamino, serifa tipo
+Palatino) y ffmpeg anima las fotos con `perspective`, que interpola por
+fracciones de píxel para un movimiento suave, y une las escenas con fundidos.
+`digest_music.py` sintetiza la música, un folk alegre en re mayor: arpa, bajo,
+batería ligera y flauta. En la galería entra un shaker.
+
+En Actions el montaje tarda unos minutos. El workflow instala `ffmpeg` y la
+tipografía (`fonts-urw-base35`); Chrome ya viene en el runner. Si falla el
+guion, el montaje o el envío, la edición sale como siempre: texto y álbum. Las
+fotos del vídeo se guardan en el historial para no repetirlas. El vídeo se activa
+con `DIGEST_VIDEO=1`, que el workflow ya define.
+
+Para montar un guion a mano (por ejemplo, para probar el diseño):
+
+```bash
+python3 make_digest_video.py guion.json salida.mp4   # SIN_MUSICA=1 para quitar la música
+```
+
 Reddit cerró sus feeds RSS el 13 de noviembre de 2026, así que el resumen ya no
 lo consulta. Volvería solo con acceso aprobado a su API oficial.
 
@@ -322,9 +358,11 @@ historial, ejecuta el workflow a mano con la casilla **Vista previa** marcada
 python3 send_weekly_digestv3.py --preview
 ```
 
-La vista previa también lista el pie y las URL del álbum de fotos.
+La vista previa también lista el pie y las URL del álbum de fotos y, con
+`DIGEST_VIDEO=1`, el guion del vídeo; el vídeo queda en `video_preview.mp4`. En
+Actions se descarga como artefacto `video-cronicas` de la ejecución (7 días).
 
-Para comprobar en Telegram cómo se ve una edición completa (texto y álbum),
+Para comprobar en Telegram cómo se ve una edición completa (vídeo y texto),
 ejecuta el workflow a mano con **Vista previa** desmarcada y **Prueba** marcada,
 o usa `--test-send` con las credenciales en el entorno. Envía la edición actual
 aunque ya esté publicada, sin las noticias que ya salieron, y no guarda
@@ -373,7 +411,9 @@ y la selección, clasificación y formato del resumen. Usan respuestas simuladas
 ## Dependencias
 
 Los scripts usan solo la biblioteca estándar de Python 3.12. No hay
-`requirements.txt` ni es necesario ejecutar `pip install`. La actualización
+`requirements.txt` ni es necesario ejecutar `pip install`. El vídeo necesita
+además `ffmpeg` y Chrome o Chromium (`CHROME_BIN` si no está en su ruta
+habitual). La actualización
 del catálogo, las fuentes del resumen, Gemini y Telegram requieren red.
 
 ---

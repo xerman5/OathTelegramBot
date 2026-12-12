@@ -631,6 +631,34 @@ class DigestTests(unittest.TestCase):
         self.assertTrue(trimmed.endswith("completa."))
         self.assertLessEqual(len(trimmed), 100)
 
+    def test_a_hung_video_render_falls_back_to_the_text_edition(self):
+        import subprocess
+        import make_digest_video
+
+        script = {"noticias": [], "fotos": []}
+        with patch.object(digest, "write_video_script", return_value=script), \
+                patch.object(make_digest_video, "render_video",
+                             side_effect=subprocess.TimeoutExpired("chrome", 60)):
+            self.assertIsNone(digest.make_edition_video("k", [], [], datetime.now(timezone.utc),
+                                                        Path("nada.mp4")))
+
+    def test_chrome_gets_a_second_try_with_its_own_profile(self):
+        import subprocess
+        import make_digest_video
+
+        calls = []
+
+        def fake_run(command, **kwargs):
+            calls.append(command)
+            if len(calls) == 1:
+                raise subprocess.TimeoutExpired(command, kwargs["timeout"])
+
+        with tempfile.TemporaryDirectory() as folder, \
+                patch.object(make_digest_video.subprocess, "run", side_effect=fake_run):
+            make_digest_video.render_png("chrome", "<p>hola</p>", Path(folder) / "card.png")
+        self.assertEqual(len(calls), 2)
+        self.assertTrue(all(any(arg.startswith("--user-data-dir=") for arg in call) for call in calls))
+
     def test_send_video_uploads_the_file_as_multipart(self):
         class Response(io.BytesIO):
             def __enter__(self):
