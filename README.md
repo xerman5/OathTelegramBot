@@ -237,27 +237,35 @@ Las fuentes están en `digest_sources.json` (RSS/Atom, Bluesky y Backerkit) y se
 editan sin tocar el código. Cada una pertenece a un grupo:
 
 - `official`: blog, YouTube, Bluesky y Kickstarter de Buried Giant, y el Bluesky de Cole Wehrle.
-- `leder`: blog, YouTube, Kickstarter de Root, Backerkit de Ahoy y el pódcast Romp.
+- `leder`: blog, YouTube, Kickstarter de Root y de Kart, Backerkit de Ahoy y el pódcast Romp.
 - `bgg`: el RSS de cada juego en BoardGameGeek (`/rss/thing/ID`): foros, reseñas,
   partidas, archivos, vídeos, fotos y blogs. El script agrupa las respuestas por
   hilo y las fotos por juego, y descarta los foros de buscar jugadores y compraventa.
 - `creator`: creadores y medios en español e inglés (AP, Misut Meeple, Heavy Cardboard,
   Shut Up & Sit Down, Space-Biff!…).
+- `artist`: cuentas que solo aportan fotos al álbum, sin noticias (el Bluesky de Kyle Ferrin).
 
 Unas palabras clave fijas del script reparten cada novedad en su sección:
 
 | Sección | Contenido |
 | --- | --- |
-| 🧌 Buried Giant | Todo lo oficial de Buried Giant y Cole Wehrle (Oath, Arcs, John Company, Pax Pamir, Molly House, Infamous Traffic). |
-| 🦊 Root · Ahoy · Vast | Leder sobre esos juegos, más dos noticias de Leder como máximo. |
-| 🎙️ Creadores | Creadores que hablan de los juegos anteriores. |
-| 💬 En la BGG | Los hilos, reseñas y partidas más interesantes de BoardGameGeek. |
-| 🔥 Lo más caliente en la BGG | Con `BGG_API_TOKEN`: top 10 de la hotness con su movimiento semanal (↑ ↓ = 🆕), nuestros juegos del top 50 y una frase de Gemini. |
-| 🎲 También en la mesa | De 4 a 5 enlaces breves a piezas de creadores sobre otros juegos. |
+| Buried Giant | Todo lo oficial de Buried Giant y Cole Wehrle (Oath, Arcs, John Company, Pax Pamir, Molly House, Infamous Traffic). |
+| Root · Ahoy · Vast | Leder sobre esos juegos, más dos noticias de Leder como máximo. |
+| Creadores | Creadores que hablan de los juegos anteriores. |
+| En la BGG | Los hilos, reseñas y partidas más interesantes de BoardGameGeek. |
+| Lo más caliente en la BGG | Con `BGG_API_TOKEN`: top 10 de la hotness con su movimiento semanal (↑, ↓, = o «nuevo»), nuestros juegos del top 50 en negrita y una frase de Gemini. |
+| También en la mesa | De 4 a 5 enlaces breves a piezas de creadores sobre otros juegos. |
+
+El mensaje no lleva emojis. Tras él va un álbum, «Imágenes de la semana», con
+hasta cuatro fotos: las de las publicaciones de Bluesky de las cuentas oficiales
+y de Kyle Ferrin, y las que la comunidad sube a BGG (en la miniatura mayor que da
+el RSS, 400×300). Gemini mira las miniaturas y elige las que merecen la pena, o
+ninguna. Cada foto lleva su autor y el enlace al original. Si Telegram rechaza el
+álbum, la edición sigue siendo válida y esas fotos no se guardan en el historial.
 
 Con `YOUTUBE_API_KEY`, el script hace además 13 búsquedas fijas en la API de
 YouTube (unas 1.300 unidades por edición, de 10.000 gratuitas al día) y añade a
-🎙️ los vídeos de la semana que nombran nuestros juegos, de cualquier canal. El
+Creadores los vídeos de la semana que nombran nuestros juegos, de cualquier canal. El
 registro lista los canales encontrados que no están en `digest_sources.json`,
 para añadir los buenos. Por las políticas de la API, el historial borra esos
 vídeos a los 30 días.
@@ -266,7 +274,7 @@ Gemini (`gemini-3.8-flash`, con `gemini-3.6-flash` y `gemini-3.5-flash-lite` de 
 resume lo que el script ha leído; no usa la búsqueda de Google, cuyas condiciones
 no permiten republicar sus resultados. El script valida que cada elección exista
 y pertenezca a su sección. Si no hay noticias principales, la edición sale igual
-con «Sin novedades» y la sección 🎲.
+con «Sin novedades» y «También en la mesa».
 
 
 Cada edición toma noticias entre el corte anterior y el actual, según su fecha

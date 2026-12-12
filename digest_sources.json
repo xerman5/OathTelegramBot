@@ -1,5 +1,5 @@
 {
-  "_comentario": "Fuentes de Noticias de las Tierras Fronterizas. group: official (Buried Giant y Cole Wehrle), leder (Leder Games), bgg (RSS de cada juego en BoardGameGeek) o creator (creadores y medios). kind: feed (RSS/Atom), bluesky o backerkit. Las palabras clave están en send_weekly_digestv3.py.",
+  "_comentario": "Fuentes de Noticias de las Tierras Fronterizas. group: official (Buried Giant y Cole Wehrle), leder (Leder Games), bgg (RSS de cada juego en BoardGameGeek), creator (creadores y medios) o artist (solo aporta fotos al álbum). kind: feed (RSS/Atom), bluesky o backerkit. Las palabras clave están en send_weekly_digestv3.py.",
   "sources": [
     {"name": "Blog de Buried Giant", "group": "official", "url": "https://buriedgiant.com/rss.xml"},
     {"name": "YouTube de Buried Giant", "group": "official", "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC0MIABBBLK0YETRMWEDmWDA"},
@@ -7,11 +7,13 @@
     {"name": "Kickstarter de Arcs: Beyond the Reach", "group": "official", "url": "https://www.kickstarter.com/projects/colewehrle/arcs-beyond-the-reach/posts.atom"},
     {"name": "Bluesky de Buried Giant", "group": "official", "kind": "bluesky", "actor": "buriedgiantstudios.bsky.social"},
     {"name": "Bluesky de Cole Wehrle", "group": "official", "kind": "bluesky", "actor": "colewehrle.bsky.social"},
+    {"name": "Bluesky de Kyle Ferrin", "group": "artist", "kind": "bluesky", "actor": "d20plusmodifier.bsky.social"},
 
     {"name": "Blog de Leder Games", "group": "leder", "url": "https://ledergames.com/blogs/news.atom"},
     {"name": "Blog de Leder Games (Feedburner)", "group": "leder", "url": "https://feeds.feedburner.com/LederGames"},
     {"name": "YouTube de Leder Games", "group": "leder", "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCjea2nM_6W-zGOxk22mXkIg"},
     {"name": "Kickstarter de Root: The Homeland Expansion", "group": "leder", "url": "https://www.kickstarter.com/projects/ledergames/the-next-root-expansion/posts.atom"},
+    {"name": "Kickstarter de Kart", "group": "leder", "url": "https://www.kickstarter.com/projects/ledergames/kart/posts.atom"},
     {"name": "Backerkit de Ahoy", "group": "leder", "kind": "backerkit", "url": "https://www.backerkit.com/c/projects/leder-games/ahoy-its-a-whale-of-an-expansion/updates"},
     {"name": "Romp (pódcast de Leder)", "group": "leder", "url": "https://feed.podbean.com/ledergamesromp/feed.xml"},
 

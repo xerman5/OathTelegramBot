@@ -131,7 +131,7 @@ class DigestTests(unittest.TestCase):
         sources = digest.load_sources()
         self.assertGreaterEqual(len(sources), 40)
         self.assertEqual(len({s.name for s in sources}), len(sources))
-        self.assertEqual({s.group for s in sources}, {"official", "leder", "creator", "bgg"})
+        self.assertEqual({s.group for s in sources}, {"official", "leder", "creator", "bgg", "artist"})
 
     def test_categories_follow_fixed_keywords(self):
         ahoy = digest.Source("Backerkit de Ahoy", "leder", "https://example.test/ahoy", kind="backerkit")
@@ -280,6 +280,79 @@ class DigestTests(unittest.TestCase):
         self.assertEqual(models, ["gemini-3.8-flash", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"])
         self.assertEqual(sleep.call_count, 1)
 
+    def test_photos_come_from_bluesky_embeds_and_bgg_images(self):
+        embed = {"$type": "app.bsky.embed.recordWithMedia#view", "media": {"images": [
+            {"thumb": "https://cdn.test/t1", "fullsize": "https://cdn.test/f1", "alt": "Booth <2263>"},
+            {"thumb": "https://cdn.test/t2", "fullsize": "javascript:alert(1)"}]}}
+        photos = digest.bluesky_photos(embed, "Cole Wehrle en Bluesky")
+        self.assertEqual(photos, (digest.Photo("https://cdn.test/f1", "https://cdn.test/t1", "Cole Wehrle en Bluesky", "Booth <2263>"),))
+        gallery = {"$type": "app.bsky.embed.gallery#view", "items": [{"thumbnail": "https://cdn.test/t3", "fullsize": "https://cdn.test/f3"}]}
+        self.assertEqual(digest.bluesky_photos(gallery, "Kyle")[0].thumb, "https://cdn.test/t3")
+
+        rss = b"""<rss xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><item>
+          <title>New Image for Oath</title>
+          <description>&lt;p&gt;by &lt;a href='https://boardgamegeek.com/user/ana'&gt;ana&lt;/a&gt;&lt;/p&gt;
+            <![CDATA[<a href="https://boardgamegeek.com/image/9/oath"><img srcset="https://cf.test/small.jpg, https://cf.test/big.jpg 2x" src="https://cf.test/small.jpg"></a>]]>
+            &amp;lt;div&amp;gt;3D printed inserts&amp;lt;/div&amp;gt;</description>
+          <link>https://boardgamegeek.com/image/9/oath</link>
+          <pubDate>Mon, 14 Dec 2026 07:54:43 +0000</pubDate><dc:creator>ana</dc:creator>
+        </item></channel></rss>"""
+        bgg = digest.Source("BGG · Oath", "bgg", "https://boardgamegeek.com/rss/thing/291572")
+        item = digest.parse_feed(bgg, rss)[0]
+        self.assertEqual(item.photos, (digest.Photo("https://cf.test/big.jpg", "https://cf.test/small.jpg", "ana en la BGG", "3D printed inserts"),))
+        self.assertEqual(digest.parse_feed(self.creator, rss)[0].photos, ())
+
+    def test_photo_candidates_are_ordered_and_not_repeated(self):
+        artist = digest.Source("Bluesky de Kyle Ferrin", "artist", kind="bluesky", actor="kyle")
+        bgg_arcs = digest.Source("BGG · Arcs", "bgg", "https://boardgamegeek.com/rss/thing/359871")
+        bgg_oath = digest.Source("BGG · Oath", "bgg", "https://boardgamegeek.com/rss/thing/291572")
+        photo = lambda name: digest.Photo(f"https://cdn.test/{name}", f"https://cdn.test/t/{name}", "x")
+        items = [digest.NewsItem(source, name, f"https://example.test/{name}", self.sunday - timedelta(days=1), photos=(photo(name),))
+                 for source, name in ((bgg_arcs, "arcs"), (bgg_oath, "oath"), (artist, "art"), (self.official, "cole"),
+                                      (self.creator, "blog"), (self.official, "old"))]
+        history = [{"items": [{"title": "t", "link": "l", "photo": "https://cdn.test/old"}]}]
+        names = [item.title for item, _ in digest.photo_candidates(items, history)]
+        self.assertEqual(names, ["cole", "art", "oath", "arcs"])
+        self.assertEqual(digest.categorize(artist, "Oath art"), "artist")
+
+    def test_gemini_sees_thumbnails_and_picks_valid_photos(self):
+        photos = [(self.news(self.official, f"Post {n}", f"https://example.test/{n}"),
+                   digest.Photo(f"https://cdn.test/{n}", f"https://cdn.test/t{n}", f"Autor {n} en Bluesky")) for n in range(3)]
+        sent = []
+
+        def fake_gemini(api_key, parts, schema, parse, label):
+            sent.append(parts)
+            return parse({"fotos": [{"id": 2, "pie": "Puesto en PAX"}, {"id": 1, "pie": "Sin miniatura"},
+                                    {"id": 9, "pie": "No existe"}, {"id": 2, "pie": "Repetida"}]})
+
+        def fake_download(url):
+            if url.endswith("t1"):
+                raise OSError("404")
+            return b"jpeg"
+
+        with patch.object(digest, "get_response", fake_download), patch.object(digest, "call_gemini", fake_gemini):
+            chosen = digest.pick_photos("key", photos)
+        self.assertEqual([(item.title, caption) for item, _, caption in chosen], [("Post 2", "Puesto en PAX")])
+        self.assertEqual(sum("inline_data" in part for part in sent[0]), 2)
+        caption = digest.photo_caption(chosen)
+        self.assertEqual(caption, '<b>Imágenes de la semana</b>\n• <a href="https://example.test/2">Puesto en PAX</a> <i>(Autor 2 en Bluesky)</i>')
+
+    def test_album_uses_media_group_and_failure_is_not_fatal(self):
+        chosen = [(self.news(self.official, f"P{n}", f"https://example.test/{n}"),
+                   digest.Photo(f"https://cdn.test/{n}", "t", "Cole"), f"Pie {n}") for n in range(2)]
+        with patch.object(digest, "post_json", return_value={"ok": True}) as post:
+            self.assertTrue(digest.send_photos("token", "chat", chosen))
+        url, params = post.call_args.args
+        self.assertTrue(url.endswith("/sendMediaGroup"))
+        self.assertEqual([media["media"] for media in params["media"]], ["https://cdn.test/0", "https://cdn.test/1"])
+        self.assertIn("Imágenes de la semana", params["media"][0]["caption"])
+        self.assertNotIn("caption", params["media"][1])
+        with patch.object(digest, "post_json", return_value={"ok": True}) as post:
+            digest.send_photos("token", "chat", chosen[:1])
+        self.assertTrue(post.call_args.args[0].endswith("/sendPhoto"))
+        with patch.object(digest, "post_json", side_effect=OSError("400")):
+            self.assertFalse(digest.send_photos("token", "chat", chosen))
+
     def test_hotness_ranking_movement_and_our_games(self):
         ranking = [{"id": str(n), "rank": n, "name": f"Juego {n}"} for n in range(1, 13)]
         ranking[1]["name"] = "Arcs"
@@ -288,13 +361,13 @@ class DigestTests(unittest.TestCase):
                     {"id": "3", "rank": 2, "name": "Juego 3"}, {"id": "12", "rank": 20, "name": "Oath: New Foundations"}]
         block = digest.format_hotness(ranking, previous, "Arcs sube <tres> puestos")
         lines = block.split("\n")
-        self.assertEqual(lines[0], "🔥 <b>Lo más caliente en la BGG</b>")
+        self.assertEqual(lines[0], "<b>Lo más caliente en la BGG</b>")
         self.assertIn('1. <a href="https://boardgamegeek.com/boardgame/1">Juego 1</a> =', lines[1])
-        self.assertIn('2. 🧌 <a href="https://boardgamegeek.com/boardgame/2">Arcs</a> ↑3', lines[1])
+        self.assertIn('2. <b><a href="https://boardgamegeek.com/boardgame/2">Arcs</a></b> ↑3', lines[1])
         self.assertIn("Juego 3</a> ↓1", lines[1])
-        self.assertIn("Juego 4</a> 🆕", lines[1])
+        self.assertIn("Juego 4</a> nuevo", lines[1])
         self.assertNotIn("Juego 11", block)
-        self.assertEqual(lines[2], '🧌 <a href="https://boardgamegeek.com/boardgame/12">Oath: New Foundations</a> ↑8, puesto 12')
+        self.assertEqual(lines[2], '<b><a href="https://boardgamegeek.com/boardgame/12">Oath: New Foundations</a></b> ↑8, puesto 12')
         self.assertEqual(lines[3], "<i>Arcs sube &lt;tres&gt; puestos</i>")
         self.assertNotIn("↑", digest.format_hotness(ranking, None))
         self.assertEqual(digest.previous_hotness([{"hotness": previous}, {"items": []}]), previous)
@@ -321,7 +394,7 @@ class DigestTests(unittest.TestCase):
         self.assertEqual([entry["name"] for entry in ranking], ["Brass: Birmingham", "Arcs"])
         self.assertEqual(opened[0].get_header("Authorization"), "Bearer token")
         message, _ = digest.build_message([], [], [], self.sunday, digest.format_hotness(ranking, None))
-        self.assertTrue(message.endswith("2. 🧌 <a href=\"https://boardgamegeek.com/boardgame/359871\">Arcs</a>"))
+        self.assertTrue(message.endswith("2. <b><a href=\"https://boardgamegeek.com/boardgame/359871\">Arcs</a></b>"))
 
     def test_message_sections_format_and_limits(self):
         video = digest.Source("Heavy Cardboard", "creator", "https://example.test/hc")
@@ -333,12 +406,12 @@ class DigestTests(unittest.TestCase):
                  self.news(self.creator, "Reseña: Container", "https://example.test/c")]
         featured = [(0, "Arcs <novedad>", "Resumen & más."), (1, "L1", "r"), (2, "L2", "r"), (3, "L3", "r"), (4, "Partida a Oath", "r")]
         message, published = digest.build_message(items, featured, [(5, "Análisis de Container de Misut Meeple")], self.sunday)
-        self.assertTrue(message.startswith(f"📜 <b>{digest.DIGEST_TITLE}</b>"))
+        self.assertTrue(message.startswith(f"<b>{digest.DIGEST_TITLE}</b>"))
         self.assertIn('• <a href="https://example.test/a?x=1&amp;y=2">Arcs &lt;novedad&gt;</a> — Resumen &amp; más.', message)
-        self.assertIn("🦊 <b>Root · Ahoy · Vast</b>", message)
+        self.assertIn("\n<b>Root · Ahoy · Vast</b>\n", message)
         self.assertNotIn("L3", message)
-        self.assertIn("🎦 <a href=\"https://www.youtube.com/watch?v=1\">Partida a Oath</a> <i>(Heavy Cardboard)</i>", message)
-        self.assertTrue(message.endswith('🎲 <b>También en la mesa</b>\n<a href="https://example.test/c">Análisis de Container de Misut Meeple</a>'))
+        self.assertIn("• <a href=\"https://www.youtube.com/watch?v=1\">Partida a Oath</a> <i>(Heavy Cardboard)</i>", message)
+        self.assertTrue(message.endswith('<b>También en la mesa</b>\n<a href="https://example.test/c">Análisis de Container de Misut Meeple</a>'))
         self.assertEqual([p["section"] for p in published], ["bgs", "radar", "radar", "creator", "mesa"])
 
     def test_message_without_main_news_and_length_limit(self):
@@ -353,8 +426,10 @@ class DigestTests(unittest.TestCase):
         self.assertLessEqual(len(message), digest.MESSAGE_LIMIT)
         self.assertEqual(sum(p["section"] == "bgs" for p in published), 6)
 
-    def run_main(self, path, argv, post_side_effect):
-        news = self.news(self.official, "Novedades de Oath", "https://example.test/news")
+    def run_main(self, path, argv, post_side_effect, photos=()):
+        news = digest.NewsItem(self.official, "Novedades de Oath", "https://example.test/news",
+                               self.sunday - timedelta(days=1), photos=tuple(photos))
+        picked = [(news, photo, "Foto del puesto") for photo in photos]
         config = {"TELEGRAM_BOT_TOKEN": "test", "TELEGRAM_CHAT_ID": "test", "GEMINI_API_KEY": "test"}
         with (
             patch.dict(digest.os.environ, config),
@@ -365,6 +440,7 @@ class DigestTests(unittest.TestCase):
             patch.object(digest, "fetch_source", return_value=[news]),
             patch.object(digest, "summarize_with_gemini", return_value=([(0, "Novedades de Oath", "Hay novedades.")], [])),
             patch.object(digest, "post_json", side_effect=post_side_effect) as post,
+            patch.object(digest, "pick_photos", return_value=picked),
         ):
             clock.now.return_value = self.sunday
             digest.main()
@@ -382,6 +458,20 @@ class DigestTests(unittest.TestCase):
             post = self.run_main(path, [], [])
             post.assert_not_called()
             self.assertEqual(json.loads(path.read_text())[0]["items"][0]["link"], "https://example.test/news")
+
+    def test_album_follows_the_text_and_is_saved_only_if_sent(self):
+        photo = digest.Photo("https://cdn.test/booth.jpg", "https://cdn.test/t.jpg", "Cole Wehrle en Bluesky")
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "digest_history.json"
+            post = self.run_main(path, [], [{"ok": True}, {"ok": True}], [photo])
+            self.assertEqual([call.args[0].rsplit("/", 1)[-1] for call in post.call_args_list], ["sendMessage", "sendPhoto"])
+            saved = json.loads(path.read_text())[0]["items"]
+            self.assertEqual(saved[-1], {"section": "fotos", "title": "Foto del puesto", "link": "https://example.test/news",
+                                         "photo": "https://cdn.test/booth.jpg"})
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "digest_history.json"
+            self.run_main(path, [], [{"ok": True}, OSError("400")], [photo])
+            self.assertEqual([item["section"] for item in json.loads(path.read_text())[0]["items"]], ["bgs"])
 
     def test_preview_prints_without_sending_or_saving(self):
         with tempfile.TemporaryDirectory() as directory:
