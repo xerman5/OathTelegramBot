@@ -9,7 +9,7 @@ Read [README.md](README.md) and [the project state](docs/ESTADO_PROYECTO.md) fir
 - `generate_cards.py`, `tests/`: catalog export and offline `unittest` coverage.
 - `send_daily_card.py`: daily delivery; `send_weekly_digestv3.py`: active digest. Other digest versions are historical.
 - `oath_cards.json`: base + Denizen export. `local_cards/new-foundations/cards.json`: NF catalog; with `oath_cards.json` it feeds `build_pool()`.
-- `history.json`: workflow-managed delivery history; `restore_nf_images.py`: restore the audited NF PNGs.
+- `history.json`, `digest_history.json`: workflow-managed publication history; `restore_nf_images.py`: restore the audited NF PNGs.
 - `local_cards/`: NF + Denizen originals, translation placeholders, guides, and dated audits; excludes base.
 - `local_cards/translation/glossary.csv`: canonical terminology decisions. Markdown views require synchronization; context JSON is historical evidence.
 - `assets/`: original automatic transcripts; preserve them and record interpretations separately.
@@ -24,7 +24,7 @@ Use Python 3.12 and the standard library; no installation or build is required.
 - `python3 -m json.tool oath_cards.json > /dev/null`: JSON validation; repeat for history and local catalogs.
 - `python3 generate_cards.py --dry-run`: network validation without writing.
 
-The daily and active weekly scripts send real Telegram messages. They have no dry-run mode. Tests must never publish. Use `tests/test_*.py`, mock network/date dependencies, and cover meaningful behavior; no coverage threshold is configured.
+The daily and active digest scripts send real Telegram messages. Use `python3 send_weekly_digestv3.py --dry-run` to list digest candidates and `--preview` (needs `GEMINI_API_KEY`) to print the message without sending. Digest sources live in `digest_sources.json`; Gemini must not use Google Search grounding (its terms forbid republishing results). Tests must never publish. Use `tests/test_*.py`, mock network/date dependencies, and cover meaningful behavior; no coverage threshold is configured.
 
 ## Coding & Data Conventions
 

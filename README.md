@@ -9,10 +9,10 @@ El proyecto tiene tres partes:
 2. **Publicar una carta diaria de New Foundations** con imagen, texto y símbolos convertidos a emojis.
    La selección es determinista según la fecha y no repite carta hasta recorrer
    todo el pool.
-3. **Publicar un resumen semanal** de novedades de Leder Games y Buried Giant:
-   YouTube, blogs, Reddit, BoardGameGeek, Kickstarter y Backerkit. Gemini prepara
-   el resumen en español; algunas fuentes se consultan mediante un proxy de
-   Cloudflare cuyo código no está incluido en este repositorio.
+3. **Publicar Noticias de las Tierras Fronterizas** dos veces por semana:
+   Buried Giant y los juegos de Cole Wehrle primero, Root, Ahoy y Vast siempre en
+   el radar, lo que publican los creadores y una selección de piezas sobre otros
+   juegos. Gemini elige y resume en español el material leído de los feeds.
 
 La carta diaria envía la carta montada sobre una plantilla fotográfica y su
 traducción fan al español, ambas guardadas en un repositorio privado. Si no están
@@ -43,6 +43,8 @@ send_weekly_digest.py       ← implementación anterior
 send_weekly_digestv2.py     ← implementación anterior
 oath_cards.json             ← exportación de 330 cartas del juego base y Denizen Pack
 history.json                ← historial de cartas enviadas (se autogenera)
+digest_history.json         ← historial de resúmenes (se crea con el primer envío)
+digest_sources.json         ← fuentes del resumen (editable)
 tests/                      ← pruebas sin acceso a red
 .github/
   workflows/
@@ -61,7 +63,7 @@ assets/                    ← transcripciones automáticas de vídeos de 2Tomat
 | --- | --- |
 | Generador | Exporta las 330 cartas de base y Denizen Pack, 108 con `legacy_id`. |
 | Carta del día | Pool de 255 cartas de New Foundations (162 del base conservadas, 33 habitantes de NF y 60 caras de edificios), sin sitios ni reliquias. Imagen montada y traducción desde el repositorio privado. |
-| Resumen semanal | Implementado y configurado en Actions; no se ha auditado su ejecución remota en esta revisión. |
+| Noticias de las Tierras Fronterizas | Dos ediciones por semana con 45 fuentes y cuatro secciones. Falta la primera vista previa remota con Gemini. |
 | Preparación del español | Esquema en los JSON y 408 propuestas terminológicas. Las 300 traducciones siguen vacías. |
 | GitHub Actions | Llave de despliegue de solo lectura y secreto configurados. Falta comprobar la primera ejecución remota. |
 
@@ -189,9 +191,10 @@ Para ajustarlo edita `.github/workflows/daily_card.yml`:
 - cron: "0 7 * * *"
 ```
 
-El resumen semanal se ejecuta los **miércoles a las 17:00 UTC**: 18:00 en invierno
-y 19:00 en verano. Ambos workflows admiten ejecución manual desde Actions.
-Los horarios programados no garantizan que la publicación sea inmediata.
+**Noticias de las Tierras Fronterizas** se ejecuta los **miércoles y domingos a
+las 16:23 UTC** (17:23 en invierno y 18:23 en verano en España peninsular).
+Ambos workflows admiten ejecución manual desde Actions. GitHub puede retrasar
+varias horas las ejecuciones programadas.
 
 ## Carta del día: pool y recursos privados
 
@@ -224,7 +227,53 @@ traducción, solo el ID y el nombre inglés.
 
 Sin traducción disponible, el comentario sale en inglés.
 
----
+## Noticias de las Tierras Fronterizas
+
+Las fuentes están en `digest_sources.json` (RSS/Atom, Bluesky y Backerkit) y se
+editan sin tocar el código. Cada una pertenece a un grupo:
+
+- `official`: blog, YouTube, Bluesky y Kickstarter de Buried Giant, y el Bluesky de Cole Wehrle.
+- `leder`: blog, YouTube, Kickstarter de Root, Backerkit de Ahoy y el pódcast Romp.
+- `creator`: creadores y medios en español e inglés (AP, Misut Meeple, Heavy Cardboard,
+  Shut Up & Sit Down, Space-Biff!…).
+
+Unas palabras clave fijas del script reparten cada novedad en su sección:
+
+| Sección | Contenido |
+| --- | --- |
+| 🧌 Buried Giant | Todo lo oficial de Buried Giant y Cole Wehrle (Oath, Arcs, John Company, Pax Pamir, Molly House, Infamous Traffic). |
+| 🦊 Root · Ahoy · Vast | Leder sobre esos juegos, más dos noticias de Leder como máximo. |
+| 🎙️ Creadores | Creadores que hablan de los juegos anteriores. |
+| 🎲 También en la mesa | De 4 a 5 enlaces breves a piezas de creadores sobre otros juegos. |
+
+Gemini (`gemini-3.8-flash`, con `gemini-3.6-flash` de respaldo) solo elige y
+resume lo que el script ha leído; no usa la búsqueda de Google, cuyas condiciones
+no permiten republicar sus resultados. El script valida que cada elección exista
+y pertenezca a su sección. Si no hay noticias principales, la edición sale igual
+con «Sin novedades» y la sección 🎲.
+
+
+Cada edición toma noticias entre el corte anterior y el actual, según su fecha
+de publicación original. Al completar un envío, Actions guarda las noticias
+publicadas en `digest_history.json`. Esto excluye los enlaces y titulares
+repetidos y evita volver a publicar el mismo corte. Gemini compara con las
+últimas seis ediciones para evitar que una noticia vuelva con otro titular.
+Si un envío falla, el siguiente corte recupera novedades del intervalo
+anterior, hasta un máximo de siete días.
+
+Para consultar los candidatos por sección sin enviar un mensaje ni usar Gemini:
+
+```bash
+python3 send_weekly_digestv3.py --dry-run
+```
+
+Para ver el mensaje completo generado por Gemini sin enviarlo ni tocar el
+historial, ejecuta el workflow a mano con la casilla **Vista previa** marcada
+(viene marcada por defecto) o, con `GEMINI_API_KEY` en el entorno:
+
+```bash
+python3 send_weekly_digestv3.py --preview
+```
 
 ## Historial automático
 
@@ -257,16 +306,16 @@ python3 -m json.tool local_cards/new-foundations/cards.json > /dev/null
 python3 -m json.tool local_cards/denizen-pack/cards.json > /dev/null
 ```
 
-Las pruebas cubren el generador, el pool y el orden de envío de la carta del día.
-Usan respuestas simuladas para Telegram.
+Las pruebas cubren el generador, el pool y el orden de envío de la carta del día
+y la selección, clasificación y formato del resumen. Usan respuestas simuladas para Telegram.
 
 ---
 
 ## Dependencias
 
 Los scripts usan solo la biblioteca estándar de Python 3.12. No hay
-`requirements.txt` ni es necesario ejecutar `pip install`. El catálogo, las imágenes,
-las fuentes del resumen, el proxy, Gemini y Telegram son servicios externos.
+`requirements.txt` ni es necesario ejecutar `pip install`. La actualización
+del catálogo, las fuentes del resumen, Gemini y Telegram requieren red.
 
 ---
 

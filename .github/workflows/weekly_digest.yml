@@ -1,20 +1,30 @@
 # .github/workflows/weekly_digest.yml
 #
-# Envía el resumen semanal del universo Leder Games cada miércoles.
+# Publica las dos ediciones semanales de Noticias de las Tierras Fronterizas.
 
-name: Resumen Semanal
+name: Noticias de las Tierras Fronterizas
 
 on:
-  # Miércoles a las 17:00 UTC = 18:00 invierno / 19:00 verano (España)
+  # Miércoles y domingos a las 16:23 UTC (17:23 CET / 18:23 CEST).
   schedule:
-    - cron: "0 17 * * 3"   # 3 = miércoles
+    - cron: "23 16 * * 3,0"
 
-  # Lanzamiento manual para probar
   workflow_dispatch:
+    inputs:
+      preview:
+        description: "Vista previa: genera el mensaje con Gemini y lo muestra en el registro sin enviarlo"
+        type: boolean
+        default: true
+
+concurrency:
+  group: digest-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   send-digest:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout
@@ -25,10 +35,36 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Enviar resumen semanal
+      - name: Enviar edición
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID:   ${{ secrets.TELEGRAM_CHAT_ID }}
           TELEGRAM_THREAD_ID: ${{ secrets.TELEGRAM_THREAD_ID }}
           GEMINI_API_KEY:     ${{ secrets.GEMINI_API_KEY }}
-        run: python send_weekly_digestv3.py
+          PREVIEW:            ${{ inputs.preview && 'true' || 'false' }}
+        run: |
+          if [ "$PREVIEW" = "true" ]; then
+            python send_weekly_digestv3.py --preview
+          else
+            python send_weekly_digestv3.py
+          fi
+
+      - name: Guardar el historial del resumen
+        if: ${{ !inputs.preview }}
+        run: |
+          if [ ! -f digest_history.json ]; then
+            exit 0
+          fi
+          git add digest_history.json
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git commit -m "Guardar edición de Noticias de las Tierras Fronterizas"
+          for attempt in 1 2 3; do
+            if git pull --rebase && git push; then
+              exit 0
+            fi
+          done
+          exit 1

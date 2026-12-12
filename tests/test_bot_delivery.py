@@ -1,11 +1,12 @@
 import json
 import tempfile
 import unittest
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
 import send_daily_card as daily
+import send_weekly_digestv3 as digest
 
 
 class DailyCardTests(unittest.TestCase):
@@ -106,3 +107,162 @@ class DailyCardTests(unittest.TestCase):
         self.assertLessEqual(daily._visible_length(caption), daily.CAPTION_LIMIT)
         self.assertEqual(caption.count("<b>"), caption.count("</b>"))
         self.assertIn("…", caption)
+
+
+class DigestTests(unittest.TestCase):
+    def setUp(self):
+        self.wednesday = datetime(2026, 12, 9, 16, 23, tzinfo=timezone.utc)
+        self.sunday = datetime(2026, 12, 13, 16, 23, tzinfo=timezone.utc)
+        self.official = digest.Source("Blog de Buried Giant", "official", "https://example.test/feed")
+        self.creator = digest.Source("Misut Meeple", "creator", "https://example.test/misut", lang="es")
+        self.leder = digest.Source("Blog de Leder Games", "leder", "https://example.test/leder")
+
+    def news(self, source, title, link, **kwargs):
+        return digest.NewsItem(source, title, link, kwargs.get("published", self.sunday - timedelta(days=1)))
+
+    def test_cutoffs_cover_both_scheduled_editions(self):
+        self.assertEqual(digest.edition_cutoff(self.sunday - timedelta(seconds=1)), self.wednesday)
+        self.assertEqual(digest.edition_cutoff(self.sunday + timedelta(hours=14)), self.sunday)
+        following_wednesday = self.sunday + timedelta(days=3)
+        self.assertEqual(digest.edition_cutoff(following_wednesday), following_wednesday)
+        self.assertEqual(digest.edition_label(self.sunday), "Edición del domingo 13 de diciembre de 2026")
+
+    def test_sources_file_is_valid(self):
+        sources = digest.load_sources()
+        self.assertGreaterEqual(len(sources), 40)
+        self.assertEqual(len({s.name for s in sources}), len(sources))
+        self.assertEqual({s.group for s in sources}, {"official", "leder", "creator"})
+
+    def test_categories_follow_fixed_keywords(self):
+        ahoy = digest.Source("Backerkit de Ahoy", "leder", "https://example.test/ahoy", kind="backerkit")
+        self.assertEqual(digest.categorize(self.official, "Christmas card"), "bgs")
+        self.assertEqual(digest.categorize(self.leder, "Vast: The Mysterious Manor reprint"), "radar")
+        self.assertEqual(digest.categorize(self.leder, "Holiday sale"), "leder")
+        self.assertEqual(digest.categorize(ahoy, "Fulfillment begins"), "radar")
+        self.assertEqual(digest.categorize(self.creator, "Reseña: John Company"), "creator")
+        self.assertEqual(digest.categorize(self.creator, "Oathsworn: how to root for the heroes"), "mesa")
+
+    def test_atom_uses_publication_date_and_skips_undated_items(self):
+        raw = b'''<feed xmlns="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/">
+          <entry><title>Arcs update</title><published>2026-12-01T10:00:00-05:00</published>
+          <updated>2026-12-12T20:00:00Z</updated><link rel="self" href="https://example.test/feed"/>
+          <link rel="alternate" href="https://example.test/news"/>
+          <media:group><media:description>Video &amp; notes</media:description></media:group></entry>
+          <entry><title>Old update</title><updated>2026-12-12T20:00:00Z</updated>
+          <link href="https://example.test/unknown"/></entry></feed>'''
+        items = digest.parse_feed(self.official, raw)
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0].link, "https://example.test/news")
+        self.assertEqual(items[0].excerpt, "Video & notes")
+        self.assertEqual(items[0].published, datetime(2026, 12, 1, 15, tzinfo=timezone.utc))
+        self.assertEqual(digest.select_items(items, self.wednesday, self.sunday, []), [])
+
+    def test_backerkit_updates_take_the_preceding_date(self):
+        raw = b'''<time datetime="2025-05-19T08:28:50-07:00"></time>
+          <a data-turbo-frame="_top" class="community-object-title" href="/c/projects/l/a/updates/22791">
+          <p class="mb-2">Fulfillment is Complete!</p></a>
+          <time datetime="2025-04-11T13:31:24-07:00"></time>
+          <a class="community-object-title" href="/c/projects/l/a/updates/21011"><p>Next week</p></a>'''
+        items = digest.parse_backerkit(self.leder, raw)
+        self.assertEqual([i.link.rsplit("/", 1)[-1] for i in items], ["22791", "21011"])
+        self.assertEqual(items[1].published, datetime(2025, 4, 11, 20, 31, 24, tzinfo=timezone.utc))
+
+    def test_adjacent_windows_and_cross_source_republishing(self):
+        old = self.news(self.official, "Other Oath news", "https://example.test/old", published=self.wednesday - timedelta(seconds=1))
+        first = self.news(self.official, "New Arcs campaign!", "https://example.test/news", published=self.wednesday)
+        same = self.news(self.official, "📯 New Arcs campaign! More details", "https://other.test/new", published=self.wednesday)
+        boundary = self.news(self.official, "Arcs cards", "https://example.test/cards", published=self.sunday)
+        tracked = self.news(self.official, "Arcs video", "https://youtu.be/abcd?si=2", published=self.wednesday)
+        history = [{"items": [{"title": "Video from last edition", "link": "https://www.youtube.com/watch?v=abcd&utm_source=feed"}]}]
+        items = [old, first, same, boundary, tracked]
+        self.assertEqual(digest.select_items(items, self.wednesday, self.sunday, history), [first])
+
+    def test_mesa_candidates_are_varied_and_skip_shorts(self):
+        items = [self.news(self.creator, f"Reseña {n}", f"https://example.test/{n}", published=self.sunday - timedelta(hours=n))
+                 for n in range(6)]
+        items.append(self.news(self.creator, "Corto", "https://www.youtube.com/shorts/x"))
+        items.append(self.news(self.creator, "Reseña de Arcs", "https://example.test/arcs"))
+        kept = digest.limit_mesa(items)
+        self.assertEqual(sum(i.category == "mesa" for i in kept), digest.MESA_PER_SOURCE)
+        self.assertIn("https://example.test/arcs", [i.link for i in kept])
+
+    def test_gemini_ids_must_match_their_section(self):
+        items = [self.news(self.official, "Oath news", "https://example.test/a"),
+                 self.news(self.creator, "Reseña de Container", "https://example.test/b")]
+        featured, mesa = digest.validate_selection(items, {
+            "destacadas": [{"id": 0, "titular": "T", "resumen": "R"}, {"id": 1, "titular": "X", "resumen": "Y"}, {"id": 9, "titular": "Z", "resumen": "Z"}],
+            "mesa": [{"id": 0, "etiqueta": "no"}, {"id": 1, "etiqueta": "Análisis de Container de Misut Meeple"}],
+        })
+        self.assertEqual(featured, [(0, "T", "R")])
+        self.assertEqual(mesa, [(1, "Análisis de Container de Misut Meeple")])
+        with self.assertRaises(ValueError):
+            digest.validate_selection(items, {"destacadas": [{"id": 1, "titular": "X", "resumen": "Y"}], "mesa": []})
+
+    def test_message_sections_format_and_limits(self):
+        video = digest.Source("Heavy Cardboard", "creator", "https://example.test/hc")
+        items = [self.news(self.official, "Arcs <update>", "https://example.test/a?x=1&y=2"),
+                 self.news(self.leder, "Sale 1", "https://example.test/l1"),
+                 self.news(self.leder, "Sale 2", "https://example.test/l2"),
+                 self.news(self.leder, "Sale 3", "https://example.test/l3"),
+                 self.news(video, "Oath NF playthrough", "https://www.youtube.com/watch?v=1"),
+                 self.news(self.creator, "Reseña: Container", "https://example.test/c")]
+        featured = [(0, "Arcs <novedad>", "Resumen & más."), (1, "L1", "r"), (2, "L2", "r"), (3, "L3", "r"), (4, "Partida a Oath", "r")]
+        message, published = digest.build_message(items, featured, [(5, "Análisis de Container de Misut Meeple")], self.sunday)
+        self.assertTrue(message.startswith(f"📜 <b>{digest.DIGEST_TITLE}</b>"))
+        self.assertIn('• <a href="https://example.test/a?x=1&amp;y=2">Arcs &lt;novedad&gt;</a> — Resumen &amp; más.', message)
+        self.assertIn("🦊 <b>Root · Ahoy · Vast</b>", message)
+        self.assertNotIn("L3", message)
+        self.assertIn("🎦 <a href=\"https://www.youtube.com/watch?v=1\">Partida a Oath</a> <i>(Heavy Cardboard)</i>", message)
+        self.assertTrue(message.endswith('🎲 <b>También en la mesa</b>\n<a href="https://example.test/c">Análisis de Container de Misut Meeple</a>'))
+        self.assertEqual([p["section"] for p in published], ["bgs", "radar", "radar", "creator", "mesa"])
+
+    def test_message_without_main_news_and_length_limit(self):
+        message, published = digest.build_message([], [], [], self.sunday)
+        self.assertIn("Sin novedades de Buried Giant ni de Leder", message)
+        self.assertEqual(published, [])
+        items = [self.news(self.official, f"N{n}", f"https://example.test/{n}") for n in range(6)]
+        long_featured = [(n, "T" * 90, "R" * 200) for n in range(6)]
+        mesa_items = [self.news(self.creator, f"M{n}", f"https://example.test/m{n}/" + "x" * 300) for n in range(5)]
+        message, published = digest.build_message(items + mesa_items, long_featured,
+                                                  [(6 + n, "E" * 60) for n in range(5)], self.sunday)
+        self.assertLessEqual(len(message), digest.MESSAGE_LIMIT)
+        self.assertEqual(sum(p["section"] == "bgs" for p in published), 6)
+
+    def run_main(self, path, argv, post_side_effect):
+        news = self.news(self.official, "Novedades de Oath", "https://example.test/news")
+        config = {"TELEGRAM_BOT_TOKEN": "test", "TELEGRAM_CHAT_ID": "test", "GEMINI_API_KEY": "test"}
+        with (
+            patch.dict(digest.os.environ, config),
+            patch.object(digest.sys, "argv", ["send_weekly_digestv3.py", *argv]),
+            patch.object(digest, "HISTORY_FILE", path),
+            patch.object(digest, "datetime", wraps=datetime) as clock,
+            patch.object(digest, "load_sources", return_value=(self.official,)),
+            patch.object(digest, "fetch_source", return_value=[news]),
+            patch.object(digest, "summarize_with_gemini", return_value=([(0, "Novedades de Oath", "Hay novedades.")], [])),
+            patch.object(digest, "post_json", side_effect=post_side_effect) as post,
+        ):
+            clock.now.return_value = self.sunday
+            digest.main()
+        return post
+
+    def test_history_is_persisted_after_success_and_prevents_rerun(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "digest_history.json"
+            with self.assertRaises(SystemExit):
+                self.run_main(path, [], [{"ok": False}])
+            self.assertFalse(path.exists())
+            post = self.run_main(path, [], [{"ok": True}])
+            self.assertEqual(post.call_count, 1)
+            self.assertIn("Novedades de Oath", post.call_args.args[1]["text"])
+            post = self.run_main(path, [], [])
+            post.assert_not_called()
+            self.assertEqual(json.loads(path.read_text())[0]["items"][0]["link"], "https://example.test/news")
+
+    def test_preview_prints_without_sending_or_saving(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "digest_history.json"
+            with patch("builtins.print") as printed:
+                post = self.run_main(path, ["--preview"], [])
+            post.assert_not_called()
+            self.assertFalse(path.exists())
+            self.assertIn("Novedades de Oath", printed.call_args.args[0])
