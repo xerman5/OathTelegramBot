@@ -1,8 +1,8 @@
 # .github/workflows/weekly_digest.yml
 #
-# Publica la edición semanal de Noticias de las Tierras Fronterizas.
+# Publica la edición semanal de Crónicas de más allá de las Tierras Fronterizas.
 
-name: Noticias de las Tierras Fronterizas
+name: Crónicas de más allá de las Tierras Fronterizas
 
 on:
   # Miércoles a las 08:41 UTC (09:41 CET / 10:41 CEST): lejos de las horas en punto
@@ -71,7 +71,7 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git commit -m "Guardar edición de Noticias de las Tierras Fronterizas"
+          git commit -m "Guardar edición de Crónicas de más allá de las Tierras Fronterizas"
           for attempt in 1 2 3; do
             if git pull --rebase && git push; then
               exit 0

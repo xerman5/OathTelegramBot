@@ -307,7 +307,7 @@ class DigestTests(unittest.TestCase):
         </item></channel></rss>"""
         bgg = digest.Source("BGG · Oath", "bgg", "https://boardgamegeek.com/rss/thing/291572")
         item = digest.parse_feed(bgg, rss)[0]
-        self.assertEqual(item.photos, (digest.Photo("https://cf.test/big.jpg", "https://cf.test/small.jpg", "ana en la BGG", "3D printed inserts"),))
+        self.assertEqual(item.photos, (digest.Photo("https://cf.test/big.jpg", "https://cf.test/small.jpg", "@ana en la BGG", "3D printed inserts"),))
         self.assertEqual(digest.parse_feed(self.creator, rss)[0].photos, ())
 
     def test_kickstarter_updates_bring_their_images(self):
@@ -342,7 +342,7 @@ class DigestTests(unittest.TestCase):
 
         with patch.object(digest, "get_response", fake_get), patch.object(digest, "BSKY_QUERIES", ("a", "b")):
             found = digest.search_bluesky_photos(self.wednesday, self.sunday, {"colewehrle.bsky.social"})
-        self.assertEqual([item.photos[0].credit for item in found], ["bob en Bluesky", "ana en Bluesky"])
+        self.assertEqual([item.photos[0].credit for item in found], ["@bob en Bluesky", "@ana en Bluesky"])
         self.assertEqual(found[0].link, "https://bsky.app/profile/did:plc:x/post/2")
         self.assertTrue(requested[0].startswith("https://api.bsky.app/") and "since=2026-12-09T08%3A41%3A00Z" in requested[0])
 

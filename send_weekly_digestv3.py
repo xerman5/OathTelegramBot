@@ -1,4 +1,4 @@
-"""Publica Noticias de las Tierras Fronterizas en Telegram una vez por semana.
+"""Publica Crónicas de más allá de las Tierras Fronterizas en Telegram una vez por semana.
 
 Las fuentes están en digest_sources.json; las palabras clave, aquí. El código
 lee los RSS (BGG incluido), Bluesky y Backerkit, clasifica cada novedad por sección y Gemini
@@ -30,7 +30,7 @@ from pathlib import Path
 logging.basicConfig(format="%(asctime)s [%(levelname)s] %(message)s", level=logging.INFO)
 log = logging.getLogger(__name__)
 
-DIGEST_TITLE = "Noticias de las Tierras Fronterizas"
+DIGEST_TITLE = "Crónicas de más allá de las Tierras Fronterizas"
 EDITION_DAYS = {2}  # Miércoles
 RECOVERY_DAYS = 14  # Si un envío falla, la edición siguiente recupera hasta dos semanas
 EDITION_HOUR, EDITION_MINUTE = 8, 41  # UTC, igual que el cron de Actions
@@ -111,7 +111,7 @@ class Source:
 class Photo:
     url: str  # Tamaño completo, para el álbum
     thumb: str  # Miniatura, para que Gemini la vea
-    credit: str  # «Cole Wehrle en Bluesky», «usuario en la BGG»
+    credit: str  # «Cole Wehrle en Bluesky»; usuarios con @: «@usuario en la BGG»
     alt: str = ""
 
 
@@ -223,7 +223,7 @@ def bgg_photo(title: str, description: str, author: str) -> tuple[Photo, ...]:
     # El pie viene escapado dos veces y precedido de «by usuario».
     caption = re.sub(r"^by \S+\s*", "", clean_text(clean_text(description)))
     url = (large or small)[1]
-    return (Photo(url, small[1] if small else url, f"{author or 'alguien'} en la BGG", caption[:300]),)
+    return (Photo(url, small[1] if small else url, f"@{author} en la BGG" if author else "Alguien en la BGG", caption[:300]),)
 
 
 def parse_feed(source: Source, raw: bytes) -> list[NewsItem]:
@@ -323,7 +323,7 @@ def search_bluesky_photos(start: datetime, end: datetime, own_actors: set[str]) 
             if post.get("uri") in found or handle in own_actors or not (TIER_A.search(text) or TIER_B.search(text)):
                 continue
             # El identificador, no el nombre visible, que a menudo lleva emojis.
-            photos = bluesky_photos(post.get("embed", {}), f"{handle.removesuffix('.bsky.social')} en Bluesky")
+            photos = bluesky_photos(post.get("embed", {}), f"@{handle.removesuffix('.bsky.social')} en Bluesky")
             link = f"https://bsky.app/profile/{author.get('did', '')}/post/{post.get('uri', '').rsplit('/', 1)[-1]}"
             item = make_item(source, text, link, post.get("record", {}).get("createdAt", ""), photos=photos)
             if item and photos:
@@ -507,7 +507,7 @@ def post_json(url: str, payload: dict, headers: dict | None = None) -> dict:
         return json.load(response)
 
 
-GEMINI_PROMPT = """Editas «Noticias de las Tierras Fronterizas», un boletín en español para un grupo de Telegram de jugadores de Oath.
+GEMINI_PROMPT = """Editas «Crónicas de más allá de las Tierras Fronterizas», un boletín en español para un grupo de Telegram de jugadores de Oath.
 Recibes novedades ya filtradas por fecha. Cada una tiene id, categoría, fuente, idioma, título y extracto.
 
 Categorías y prioridad:
@@ -519,7 +519,7 @@ Categorías y prioridad:
 - mesa: creadores hablando de otros juegos.
 
 Devuelve un objeto JSON con una crónica y dos listas:
-- «cronica»: el párrafo con el que abre la edición, de 3 a 5 frases (máximo 600 caracteres), escrito como la crónica semanal de un periodista: cuenta qué ha pasado esta semana en torno a estos juegos, empezando por lo más importante de Buried Giant y Leder, y luego lo que se ha debatido en la BGG y lo que han publicado los creadores. Ameno y con hilo narrativo, pero solo con hechos del material: no inventes cifras, fechas ni valoraciones. No uses «Tierras Fronterizas» ni otras metáforas de lugar: es solo el nombre del boletín. Llama a cada sitio por su nombre (los foros de BGG, Bluesky, YouTube). Si la semana ha sido tranquila, dilo con naturalidad.
+- «cronica»: el párrafo con el que abre la edición, de 3 a 5 frases (máximo 600 caracteres), escrito como la crónica semanal de un periodista: cuenta qué ha pasado esta semana en torno a estos juegos, empezando por lo más importante de Buried Giant y Leder, y luego lo que se ha debatido en la BGG y lo que han publicado los creadores. Ameno y con hilo narrativo, pero solo con hechos del material: no inventes cifras, fechas ni valoraciones. No uses «Tierras Fronterizas» ni otras metáforas de lugar: forma parte del nombre del boletín. Llama a cada sitio por su nombre (los foros de BGG, Bluesky, YouTube). Si la semana ha sido tranquila, dilo con naturalidad.
 - «destacadas»: novedades de bgs, radar, leder, creator y bgg con sustancia. Descarta publicaciones personales, chistes, encuestas, autopromoción sin novedad y coincidencias de nombre que no se refieren a estos juegos (por ejemplo, «root» como palabra común). Agrupa lo que trata del mismo hecho y elige un solo id. Para cada una: «id» y «titular» (español, máximo 90 caracteres). El titular va solo, sin resumen, así que debe entenderse por sí mismo: qué pasa y en qué juego.
 - «mesa»: entre 4 y 5 piezas de la categoría mesa que puedan interesar a jugadores de juegos de estrategia: reseñas, análisis, novedades y resúmenes del mes. Varía de creador y mezcla español e inglés. Para cada una: «id» y «etiqueta», una descripción breve en español que nombre el juego y al creador, máximo 60 caracteres (por ejemplo «Análisis de Container de Misut Meeple» o «Vídeo de AP con las novedades de noviembre»). La etiqueta debe ser fiel al título: no deduzcas el contenido; si el título no nombra un juego, tradúcelo o resúmelo tal cual (por ejemplo «Don't Buy These Games» → «Juegos que no comprar, de Space-Biff!»).
 
@@ -757,7 +757,7 @@ def photo_candidates(items: list[NewsItem], history: list[dict]) -> list[tuple[N
     return candidates[:PHOTO_CANDIDATES]
 
 
-PHOTO_PROMPT = """Eliges las fotos que acompañan a «Noticias de las Tierras Fronterizas», un boletín semanal para un grupo de Telegram de jugadores de Oath.
+PHOTO_PROMPT = """Eliges las fotos que acompañan a «Crónicas de más allá de las Tierras Fronterizas», un boletín semanal para un grupo de Telegram de jugadores de Oath.
 Cada imagen va precedida de su id, su autor, el texto de la publicación o el pie de foto y su descripción alternativa.
 
 Elige como mucho {limit} imágenes atractivas y relacionadas con los juegos de Buried Giant Studios, Cole Wehrle, Kyle Ferrin o Leder Games: partidas en mesa, componentes, prototipos, arte, puestos y eventos. Hay fotos oficiales y de la comunidad (jugadores en Bluesky y BGG); si hay buenas de ambas, mézclalas. Descarta portadas de caja sin más, capturas de texto o de pantalla, memes, anuncios de tiendas, fotos borrosas o repetidas, coincidencias de nombre que no son estos juegos y publicaciones personales que no tengan que ver con juegos de mesa (de Kyle Ferrin, solo su arte o lo relacionado con juegos). Varía de autor si puedes. Es mejor no elegir ninguna que elegir una mediocre.
