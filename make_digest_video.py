@@ -1,4 +1,4 @@
-"""Prototipo: vídeo de Crónicas de más allá de las Tierras Fronterizas.
+"""Vídeo semanal de Crónicas de más allá de las Tierras Fronterizas.
 
 Lee el guion de una edición en JSON y monta un MP4 vertical 4:5:
 
@@ -8,8 +8,9 @@ Lee el guion de una edición en JSON y monta un MP4 vertical 4:5:
 3. Galería final: fotos con zoom y desplazamiento (efecto Ken Burns), tantas
    como quepan para que el vídeo no pase de unos dos minutos.
 
-El guion tiene la forma que se pedirá a Gemini (ver SCRIPT_SCHEMA); por ahora
-puede escribirse a mano. Chrome sin ventana dibuja los rótulos en HTML
+Gemini responde con la forma de SCRIPT_SCHEMA; send_weekly_digestv3 la valida y
+la convierte en el guion que lee este módulo, que también puede escribirse a mano
+para probar el diseño. Chrome sin ventana dibuja los rótulos en HTML
 (tipografía y tildes sin depender de freetype) y ffmpeg anima las fotos y
 encadena las escenas con fundidos. El movimiento usa perspective (fracciones de
 píxel) para que sea suave. La música la sintetiza digest_music.py; SIN_MUSICA=1
