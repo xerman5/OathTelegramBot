@@ -350,7 +350,8 @@ def summarize_with_gemini(items: list[NewsItem], history: list[dict], api_key: s
             response = json.loads("".join(part.get("text", "") for part in parts if not part.get("thought")))
             return validate_selection(items, response)
         except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError) as error:
-            log.warning("Falló el resumen con %s (%s).", model, type(error).__name__)
+            # Solo el tipo y el código HTTP: el error podría incluir la URL o la respuesta.
+            log.warning("Falló el resumen con %s (%s %s).", model, type(error).__name__, getattr(error, "code", ""))
     raise RuntimeError("Gemini no devolvió un resumen válido.")
 
 
