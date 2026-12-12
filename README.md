@@ -317,6 +317,7 @@ antes del texto y sustituye al álbum:
    - oficiales (3 o 4): Buried Giant, Cole Wehrle, Leder Games y Patrick Leder;
    - comunidad (1 o 2): cada una agrupa 2 o 3 breves del mismo tipo (dudas de
      reglas con su respuesta, partidas, ayudas de fans) con un titular común;
+     se leen más deprisa que las noticias (30 caracteres por segundo, no 19);
    - mundillo (2 o 3): reseñas, análisis y vídeos de creadores y medios.
 
    Cada noticia lleva sección, titular y una o dos frases, con sus fotos
@@ -338,7 +339,7 @@ longitudes y tildes) y, si el texto no cabe en unos 80 s de lectura, quita la
 une las escenas con fundidos. `digest_music.py` sintetiza la música a partir de
 un jingle elegido por el usuario (124 pulsaciones, do mayor, C-Am-F-G): bajo
 sintético, acordes cortos, caja de música y batería pop, alargado a 16 compases
-con variaciones. En la galería entran más charles.
+con variaciones; suena igual de principio a fin.
 
 En Actions la edición con vídeo tarda unos 7 minutos. El workflow instala `ffmpeg` y la
 tipografía (`fonts-urw-base35`); Chrome ya viene en el runner. Cada captura de Chrome y cada paso de ffmpeg tienen un

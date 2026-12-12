@@ -16,15 +16,13 @@ sin tocar el historial). Tras la segunda prueba se ajustó la crónica: el títu
 del boletín no se usa como lugar y cada sitio va por su nombre. El formato se
 seguirá puliendo con la edición del miércoles 16/12, que traerá más noticias.
 El 12/12/2026 el boletín pasó a llamarse **Crónicas de más allá de las Tierras
-Fronterizas** y los créditos de usuarios llevan @. En la rama
-`explora/video-resumen` está la versión en vídeo: Gemini escribe el guion
-y Actions lo monta con ffmpeg y Chrome, con música sintética. Va antes del texto
-y sustituye al álbum. La maqueta quedó aprobada el 12/12/2026 y la primera vista
-previa con Gemini salió bien (7 min en Actions). Tras verla, el usuario pidió
-más chicha y como mucho dos minutos: 3-4 noticias oficiales, 1-2 diapositivas
-de breves de la comunidad agrupados, 2-3 del mundillo, galería más larga y la
-música en el estilo de su jingle. Falta validar ese formato con otra vista
-previa antes de unir la rama a `main`.
+Fronterizas** y los créditos de usuarios llevan @. Ese mismo día se aprobó el
+vídeo de la edición, que va antes del texto y sustituye al álbum: Gemini escribe
+el guion y Actions lo monta con ffmpeg y Chrome, con música sintética en el
+estilo del jingle del usuario. Dura dos minutos como mucho: 3-4 noticias
+oficiales, 1-2 diapositivas de breves de la comunidad agrupados, 2-3 del
+mundillo y una galería. La primera edición con vídeo es la del miércoles
+16/12/2026; tras verla se ajustarán tiempos y contenido.
 
 La evolución acordada es traducir cartas al español y crear versiones
 tradumaquetadas de fans. El trabajo de traducción abarca **New Foundations y
