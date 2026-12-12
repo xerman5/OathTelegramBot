@@ -475,6 +475,16 @@ class DigestTests(unittest.TestCase):
             self.run_main(path, [], [{"ok": True}, OSError("400")], [photo])
             self.assertEqual([item["section"] for item in json.loads(path.read_text())[0]["items"]], ["bgs"])
 
+    def test_test_send_repeats_a_published_edition_without_saving(self):
+        photo = digest.Photo("https://cdn.test/booth.jpg", "https://cdn.test/t.jpg", "Cole Wehrle en Bluesky")
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "digest_history.json"
+            self.run_main(path, [], [{"ok": True}])
+            saved = path.read_text()
+            post = self.run_main(path, ["--test-send"], [{"ok": True}, {"ok": True}], [photo])
+            self.assertEqual([call.args[0].rsplit("/", 1)[-1] for call in post.call_args_list], ["sendMessage", "sendPhoto"])
+            self.assertEqual(path.read_text(), saved)
+
     def test_preview_prints_without_sending_or_saving(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "digest_history.json"

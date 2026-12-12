@@ -789,6 +789,8 @@ def main() -> None:
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--dry-run", action="store_true", help="Lista los candidatos por sección sin llamar a Gemini ni a Telegram")
     mode.add_argument("--preview", action="store_true", help="Llama a Gemini y muestra el mensaje sin enviarlo ni guardar historial")
+    mode.add_argument("--test-send", action="store_true",
+                      help="Envía la edición aunque ya esté publicada, sin guardar historial (para probar en Telegram)")
     args = parser.parse_args()
 
     telegram_token = os.environ.get("TELEGRAM_BOT_TOKEN", "")
@@ -804,7 +806,7 @@ def main() -> None:
     start = edition_cutoff(cutoff - timedelta(seconds=1))
     if history:
         last_cutoff = datetime.fromisoformat(history[-1]["cutoff"])
-        if last_cutoff >= cutoff and not (args.dry_run or args.preview):
+        if last_cutoff >= cutoff and not (args.dry_run or args.preview or args.test_send):
             log.info("La edición del %s ya está publicada.", cutoff.isoformat())
             return
         start = max(min(last_cutoff, start), cutoff - timedelta(days=RECOVERY_DAYS))
@@ -863,7 +865,11 @@ def main() -> None:
         send_message(telegram_token, chat_id, message)
     except (OSError, ValueError, RuntimeError) as error:
         sys.exit(f"No se pudo publicar el resumen ({type(error).__name__}).")
-    if chosen and send_photos(telegram_token, chat_id, chosen):
+    album_sent = bool(chosen) and send_photos(telegram_token, chat_id, chosen)
+    if args.test_send:
+        log.info("Prueba enviada (%s enlaces, %s fotos); el historial no cambia.", len(published), len(chosen) if album_sent else 0)
+        return
+    if album_sent:
         published.extend({"section": "fotos", "title": caption, "link": item.link, "photo": photo.url}
                          for item, photo, caption in chosen)
 

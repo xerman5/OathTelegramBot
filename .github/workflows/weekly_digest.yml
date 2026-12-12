@@ -16,6 +16,10 @@ on:
         description: "Vista previa: genera el mensaje con Gemini y lo muestra en el registro sin enviarlo"
         type: boolean
         default: true
+      test_send:
+        description: "Prueba: envía a Telegram la edición actual (texto y álbum) aunque ya esté publicada, sin guardar historial. Desmarca también la vista previa."
+        type: boolean
+        default: false
 
 concurrency:
   group: digest-${{ github.ref }}
@@ -45,15 +49,18 @@ jobs:
           YOUTUBE_API_KEY:    ${{ secrets.YOUTUBE_API_KEY }}
           BGG_API_TOKEN:      ${{ secrets.BGG_API_TOKEN }}
           PREVIEW:            ${{ inputs.preview && 'true' || 'false' }}
+          TEST_SEND:          ${{ inputs.test_send && 'true' || 'false' }}
         run: |
           if [ "$PREVIEW" = "true" ]; then
             python send_weekly_digestv3.py --preview
+          elif [ "$TEST_SEND" = "true" ]; then
+            python send_weekly_digestv3.py --test-send
           else
             python send_weekly_digestv3.py
           fi
 
       - name: Guardar el historial del resumen
-        if: ${{ !inputs.preview }}
+        if: ${{ !inputs.preview && !inputs.test_send }}
         run: |
           if [ ! -f digest_history.json ]; then
             exit 0
