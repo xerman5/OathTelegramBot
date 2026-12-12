@@ -246,7 +246,8 @@ editan sin tocar el código. Cada una pertenece a un grupo:
 - `artist`: cuentas que solo aportan fotos al álbum, sin noticias (el Bluesky de Kyle Ferrin).
 
 La edición abre con una crónica de la semana escrita por Gemini (un párrafo de
-3 a 5 frases, solo con hechos del material; si llega sin tildes ni eñes, se pide
+3 a 5 frases, solo con hechos del material; nombra cada sitio por su nombre, sin
+usar «Tierras Fronterizas» como lugar; si llega sin tildes ni eñes, se pide
 a otro modelo) y sigue con el listado por secciones:
 cada entrada es solo un titular enlazado, sin resumen, para que el mensaje sea
 compacto. Unas palabras clave fijas del script reparten cada novedad en su sección:

@@ -12,7 +12,9 @@ publica los miércoles a las 08:41 UTC: Buried Giant primero, Root, Ahoy y
 Vast en el radar, creadores, la BGG, una selección de otros juegos y, tras el
 texto, un álbum con las fotos de la semana. El 12/12/2026 se publicó la primera
 edición real y se probó el álbum en el grupo con `--test-send` (texto y 4 fotos,
-sin tocar el historial).
+sin tocar el historial). Tras la segunda prueba se ajustó la crónica: el título
+del boletín no se usa como lugar y cada sitio va por su nombre. El formato se
+seguirá puliendo con la edición del miércoles 16/12, que traerá más noticias.
 
 La evolución acordada es traducir cartas al español y crear versiones
 tradumaquetadas de fans. El trabajo de traducción abarca **New Foundations y
