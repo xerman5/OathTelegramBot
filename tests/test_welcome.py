@@ -90,6 +90,8 @@ class MainTests(unittest.TestCase):
 
         def fake_api(token, method, data, files=None):
             calls.append((method, data))
+            if method == "getMe":
+                return {"ok": True, "result": {"id": 99, "is_bot": True, "username": "oath_bot"}}
             if method == "getUpdates":
                 return {"ok": True, "result": updates if "offset" not in data else []}
             return {"ok": send_ok}
@@ -129,6 +131,13 @@ class MainTests(unittest.TestCase):
         code, calls, _ = self.run_main([joined(10, ANA, date=NOW - 60)])
         self.assertEqual(code, 0)
         self.assertEqual([m for m, _ in calls], ["getUpdates"])
+
+    def test_test_send_greets_the_bot_without_touching_updates(self):
+        code, calls, _ = self.run_main([joined(10, ANA)], argv=["--test-send"])
+        self.assertEqual(code, 0)
+        self.assertEqual([m for m, _ in calls], ["getMe", "sendMessage"])
+        self.assertTrue(calls[1][1]["text"].startswith("Hola @oath_bot. Te doy"))
+        self.assertEqual(calls[1][1]["message_thread_id"], "143")
 
     def test_dry_run_prints_without_sending_or_confirming(self):
         code, calls, out = self.run_main([joined(10, ANA)], argv=["--dry-run"])

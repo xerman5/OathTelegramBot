@@ -18,6 +18,8 @@ entonces quien no pasó el captcha ya ha salido y no se le saluda.
 Uso:
     python welcome_new_members.py             # saluda y confirma las actualizaciones
     python welcome_new_members.py --dry-run   # muestra el saludo sin enviar ni confirmar
+    python welcome_new_members.py --test-send # envía un saludo de ejemplo al bot mismo,
+                                              # sin leer ni confirmar las altas
 
 Variables de entorno requeridas (GitHub Secrets):
     TELEGRAM_BOT_TOKEN   — token del bot
@@ -212,14 +214,30 @@ def send_welcome(token: str, chat_id: str, text: str, thread_id: str = "") -> bo
 
 # ── Main ──────────────────────────────────────────────────────────────────────
 
+def send_test(token: str, chat_id: str, thread_id: str) -> int:
+    """Saludo de ejemplo que menciona al propio bot, para no nombrar a nadie real."""
+    me = _api_call(token, "getMe", {}).get("result", {})
+    if not me.get("username"):
+        log.error("No se pudo leer el usuario del bot.")
+        return 1
+    if not send_welcome(token, chat_id, format_welcome([me], chat_id), thread_id):
+        return 1
+    log.info("Saludo de prueba enviado.")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
-    dry_run = "--dry-run" in (sys.argv[1:] if argv is None else argv)
+    args = sys.argv[1:] if argv is None else argv
+    dry_run = "--dry-run" in args
     token = os.environ.get("TELEGRAM_BOT_TOKEN", "")
     chat_id = os.environ.get("TELEGRAM_CHAT_ID", "")
     thread_id = os.environ.get("TELEGRAM_THREAD_ID", "")
     if not token or not chat_id:
         log.error("Faltan TELEGRAM_BOT_TOKEN o TELEGRAM_CHAT_ID")
         return 1
+
+    if "--test-send" in args:
+        return send_test(token, chat_id, thread_id)
 
     pending = fetch_updates(token)
     updates = settled(pending, time.time())

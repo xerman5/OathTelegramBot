@@ -210,7 +210,10 @@ que el grupo oculte. Las altas de los últimos 5 minutos esperan a la siguiente
 ejecución, para no saludar a quien Shieldy expulse por no resolver el captcha.
 No funciona si el bot tiene un webhook configurado.
 `python3 welcome_new_members.py --dry-run` muestra el saludo sin enviarlo ni
-confirmar nada (imprime nombres: no usarlo en Actions).
+confirmar nada (imprime nombres: no usarlo en Actions). Para ver el saludo en el
+grupo, lanzar **Actions → Bienvenida → Run workflow** con **Prueba** marcada
+(`--test-send`): envía un saludo de ejemplo dirigido al propio bot sin leer ni
+confirmar las altas pendientes.
 
 Los tres workflows admiten ejecución manual desde Actions. GitHub puede retrasar
 las ejecuciones programadas, sobre todo a las horas en punto y por la tarde en

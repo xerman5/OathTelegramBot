@@ -11,6 +11,11 @@ on:
 
   # Lanzamiento manual desde la pestaña Actions
   workflow_dispatch:
+    inputs:
+      test_send:
+        description: "Prueba: envía al grupo un saludo de ejemplo dirigido al propio bot, sin tocar las altas pendientes"
+        type: boolean
+        default: false
 
 # Dos ejecuciones a la vez podrían saludar dos veces a la misma persona.
 concurrency:
@@ -38,4 +43,5 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID:   ${{ secrets.TELEGRAM_CHAT_ID }}
           TELEGRAM_THREAD_ID: ${{ secrets.TELEGRAM_THREAD_ID }}
-        run: python welcome_new_members.py
+          TEST_SEND: ${{ inputs.test_send && '--test-send' || '' }}
+        run: python welcome_new_members.py $TEST_SEND
