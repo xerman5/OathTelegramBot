@@ -41,6 +41,7 @@ generate_cards.py           ← reconstruye y actualiza el catálogo público
 send_weekly_digestv3.py     ← versión activa del resumen semanal
 make_digest_video.py        ← monta el vídeo del resumen (ffmpeg + Chrome)
 digest_music.py             ← música sintética del vídeo
+welcome_new_members.py      ← saludo a quien entra en el grupo
 send_weekly_digest.py       ← implementación anterior
 send_weekly_digestv2.py     ← implementación anterior
 oath_cards.json             ← exportación de 330 cartas del juego base y Denizen Pack
@@ -52,6 +53,7 @@ tests/                      ← pruebas sin acceso a red
   workflows/
     daily_card.yml          ← cron de GitHub Actions
     weekly_digest.yml       ← resumen semanal con send_weekly_digestv3.py
+    welcome.yml             ← bienvenida cada 30 minutos
 docs/ESTADO_PROYECTO.md     ← estado y continuidad del trabajo
 local_cards/               ← catálogos NF + Denizen y guías; las imágenes son solo locales
 assets/                    ← transcripciones automáticas de vídeos de 2Tomatoes
@@ -66,6 +68,7 @@ assets/                    ← transcripciones automáticas de vídeos de 2Tomat
 | Generador | Exporta las 330 cartas de base y Denizen Pack, 108 con `legacy_id`. |
 | Carta del día | Pool de 255 cartas de New Foundations (162 del base conservadas, 33 habitantes de NF y 60 caras de edificios), sin sitios ni reliquias. Imagen montada y traducción desde el repositorio privado. |
 | Crónicas de más allá de las Tierras Fronterizas | Edición semanal con 58 fuentes (13 de BGG), búsqueda opcional en YouTube y cinco secciones. Vista previa remota con Gemini comprobada. |
+| Bienvenida | Saludo agrupado cada 30 minutos en el tema General, con espera de 5 minutos por el captcha de Shieldy. Falta la primera ejecución remota. |
 | Preparación del español | Esquema en los JSON y 408 propuestas terminológicas. Las 300 traducciones siguen vacías. |
 | GitHub Actions | Llave de despliegue de solo lectura y secreto configurados. Falta comprobar la primera ejecución remota. |
 
@@ -165,7 +168,7 @@ En tu repo: **Settings → Secrets and variables → Actions → New repository 
 |-----------------------|--------------------------------|
 | `TELEGRAM_BOT_TOKEN`  | `123456789:ABC-DEF...`         |
 | `TELEGRAM_CHAT_ID`    | `@tu_canal` o `-1001234567890` |
-| `TELEGRAM_THREAD_ID`  | ID del tema del grupo, opcional |
+| `TELEGRAM_THREAD_ID`  | ID del tema del grupo (General), opcional; también lo usa la bienvenida |
 | `GEMINI_API_KEY`      | Clave de Gemini, necesaria para el resumen semanal |
 | `YOUTUBE_API_KEY`     | Opcional. Clave de YouTube Data API v3 para buscar vídeos por tema en el resumen |
 | `BGG_API_TOKEN`       | Opcional. Token de la API XML de BGG para la sección de hotness |
@@ -197,7 +200,18 @@ Para ajustarlo edita `.github/workflows/daily_card.yml`:
 
 **Crónicas de más allá de las Tierras Fronterizas** se ejecuta los **miércoles a las
 08:41 UTC** (09:41 en invierno y 10:41 en verano en España peninsular).
-Ambos workflows admiten ejecución manual desde Actions. GitHub puede retrasar
+La **bienvenida** se ejecuta cada 30 minutos: lee las altas pendientes y envía
+un único saludo con todas al tema General (`TELEGRAM_THREAD_ID`), con singular o
+plural según cuántas sean. Telegram guarda las altas 24 horas y solo se confirman
+tras saludar, así que un envío fallido se reintenta en la siguiente ejecución.
+Detecta el mensaje «X se ha unido»; si el bot es administrador, también las altas
+que el grupo oculte. Las altas de los últimos 5 minutos esperan a la siguiente
+ejecución, para no saludar a quien Shieldy expulse por no resolver el captcha.
+No funciona si el bot tiene un webhook configurado.
+`python3 welcome_new_members.py --dry-run` muestra el saludo sin enviarlo ni
+confirmar nada (imprime nombres: no usarlo en Actions).
+
+Los tres workflows admiten ejecución manual desde Actions. GitHub puede retrasar
 las ejecuciones programadas, sobre todo a las horas en punto y por la tarde en
 Europa; por eso el resumen usa un minuto impar y la mañana. Los registros de
 Actions se conservan 30 días (lo exigen las políticas de la API de YouTube).

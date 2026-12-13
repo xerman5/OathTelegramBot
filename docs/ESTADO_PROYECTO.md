@@ -1,12 +1,13 @@
 # Estado y continuidad del proyecto
 
-Última revisión: **12 de diciembre de 2026**. Este documento resume el estado
+Última revisión: **13 de diciembre de 2026**. Este documento resume el estado
 observado en la copia de trabajo; no certifica la ejecución remota de Actions.
 Actualizarlo cuando cambien el alcance, los datos o las decisiones del usuario.
 
 ## Propósito y alcance
 
-El proyecto mantiene el catálogo público de Oath y dos publicaciones en Telegram.
+El proyecto mantiene el catálogo público de Oath, dos publicaciones en Telegram y
+un saludo a quien entra en el grupo.
 La carta diaria sale de New Foundations. Crónicas de más allá de las Tierras Fronterizas se
 publica los miércoles a las 08:41 UTC: Buried Giant primero, Root, Ahoy y
 Vast en el radar, creadores, la BGG, una selección de otros juegos y, tras el
@@ -30,6 +31,13 @@ Denizen Pack**. El juego base se conserva en la exportación general. Clockwork
 y la reproducción de todos los componentes físicos de la caja quedan fuera del
 alcance actual.
 
+El 13/12/2026 se añadió la **bienvenida** (`welcome_new_members.py`, workflow
+`welcome.yml`): cada 30 minutos el bot saluda en el tema General, en un solo
+mensaje, a quien haya entrado, con el texto que redactó el usuario en singular o
+plural. El bot es administrador del grupo y Shieldy controla el spam con un
+captcha; por eso las altas de los últimos 5 minutos esperan a la siguiente
+ejecución. Los registros solo muestran recuentos, nunca nombres.
+
 ## Estado por área
 
 | Área | Hecho | Pendiente o límite |
@@ -37,6 +45,7 @@ alcance actual.
 | Catálogo diario | Pool de 255: 162 del base conservadas, 33 habitantes de NF y 60 caras de edificios. | Actualización manual de catálogos preservando `translations`. |
 | Identificadores | IDs oficiales actuales; 108 referencias antiguas en `legacy_id`. | No reinterpretar IDs históricos sin considerar la migración. |
 | Publicación diaria | Carta montada y traducción fan desde `xerman5/oathbot-private`; CDN e inglés como alternativa. | Comprobar la primera ejecución remota. Regenerar el privado si cambian traducciones o catálogo. |
+| Bienvenida | Saludo agrupado cada 30 minutos en el tema General; mención con @ o enlace al perfil; reintento si falla el envío; espera de 5 minutos por el captcha de Shieldy. | Comprobar la primera ejecución remota con un alta de prueba. Si se configura un webhook en el bot, deja de funcionar. |
 | Crónicas de más allá de las Tierras Fronterizas | `send_weekly_digestv3.py` lee las fuentes de `digest_sources.json`, clasifica por claves fijas y usa Gemini sin búsqueda web como editor: crónica inicial de la semana y titulares enlazados sin resumen. Sin emojis; tras el texto, un álbum con hasta cuatro fotos (oficiales, Kickstarter, comunidad en Bluesky y BGG) elegidas por Gemini a partir de las miniaturas. La búsqueda de Bluesky aporta las fotos de jugadores que antes daba Reddit. | BGG entra por el RSS de cada juego. Reddit cerró sus RSS el 13/11/2026 (volvería con su API oficial, que requiere solicitud). Instagram no tiene acceso público; Twitch sí, con una aplicación gratuita (pendiente de decidir). Pendiente: API de BGG (solicitud enviada por el usuario) si hace falta más, API de YouTube activa; sección de hotness programada a la espera del token de la API de BGG (`BGG_API_TOKEN`); quizá, un buscador para agentes (Brave, Tavily o Exa) tras revisar sus condiciones. |
 | Descarga local | Auditoría de 240 caras de NF y 60 cartas del Denizen Pack. `restore_nf_images.py` recupera y verifica los 240 PNG de NF. | La recuperación automática de Denizen y la importación de nuevas versiones siguen pendientes. |
 | Integridad | IDs, campos, caras enlazadas y PNG contrastados con fuentes oficiales. | Es una instantánea de la versión consultada; no acredita futuras actualizaciones. |
@@ -152,7 +161,7 @@ originales de New Foundations en la revisión auditada, ejecutar
 recoge el repositorio privado de la carta del día y su acceso desde Actions.
 
 Ejecutar las [comprobaciones locales del README](../README.md#comprobaciones-locales).
-Las pruebas cubren el generador, la carta del día y la selección del resumen sin
+Las pruebas cubren el generador, la carta del día, la bienvenida y la selección del resumen sin
 publicar en Telegram. Al cambiar datos o documentación de traducción, sincronizar
 vistas y recuentos, comprobar enlaces y actualizar los hashes de
 `translation/revision-audit.json` solo después de verificar lo que se declara.

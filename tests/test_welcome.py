@@ -1,0 +1,127 @@
+import io
+import unittest
+from contextlib import redirect_stdout
+from unittest.mock import patch
+
+import welcome_new_members as welcome
+
+CHAT = {"id": -100123, "type": "supergroup", "username": "OathES"}
+
+
+NOW = 1_800_000_000
+OLD = NOW - 3600
+
+
+def joined(update_id, *users, chat=CHAT, date=OLD):
+    return {"update_id": update_id, "message": {"chat": chat, "date": date, "new_chat_members": list(users)}}
+
+
+def member_change(update_id, user, old, new, chat=CHAT, date=OLD):
+    return {"update_id": update_id, "chat_member": {
+        "chat": chat, "date": date,
+        "old_chat_member": {"user": user, **old},
+        "new_chat_member": {"user": user, **new},
+    }}
+
+
+ANA = {"id": 1, "is_bot": False, "first_name": "Ana", "username": "ana_oath"}
+LUIS = {"id": 2, "is_bot": False, "first_name": "Luis", "last_name": "<Pérez>"}
+BOT = {"id": 3, "is_bot": True, "first_name": "Spam", "username": "spam_bot"}
+LEFT = {"status": "left"}
+MEMBER = {"status": "member"}
+
+
+class NewMembersTests(unittest.TestCase):
+    def test_service_message_and_chat_member_are_merged_without_duplicates(self):
+        updates = [joined(10, ANA, BOT), member_change(11, ANA, LEFT, MEMBER), member_change(12, LUIS, LEFT, MEMBER)]
+        self.assertEqual([u["id"] for u in welcome.new_members(updates, "-100123")], [1, 2])
+
+    def test_other_chats_promotions_and_leavers_are_ignored(self):
+        other = {"id": -100999, "type": "supergroup"}
+        updates = [
+            joined(10, ANA, chat=other),
+            member_change(11, LUIS, MEMBER, {"status": "administrator"}),
+            joined(12, ANA),
+            member_change(13, ANA, MEMBER, LEFT),
+        ]
+        self.assertEqual(welcome.new_members(updates, "-100123"), [])
+
+    def test_restricted_user_counts_only_while_member(self):
+        updates = [member_change(10, LUIS, LEFT, {"status": "restricted", "is_member": True})]
+        self.assertEqual(len(welcome.new_members(updates, "@oathes")), 1)
+        updates = [member_change(10, LUIS, LEFT, {"status": "restricted", "is_member": False})]
+        self.assertEqual(welcome.new_members(updates, "@oathes"), [])
+
+
+class FormatWelcomeTests(unittest.TestCase):
+    def test_single_user_gets_singular_text(self):
+        text = welcome.format_welcome([ANA])
+        self.assertTrue(text.startswith("Hola @ana_oath. Te doy la bienvenida al grupo."))
+        self.assertIn("ya ves por dónde vamos", text)
+        self.assertTrue(text.endswith("Disfruta."))
+
+    def test_several_users_get_plural_text_and_escaped_link(self):
+        text = welcome.format_welcome([ANA, LUIS, {"id": 4, "first_name": "Eva", "username": "eva"}])
+        self.assertTrue(text.startswith(
+            'Hola @ana_oath, <a href="tg://user?id=2">Luis &lt;Pérez&gt;</a> y @eva. Os doy la bienvenida'))
+        self.assertIn("por si queréis programar una partida", text)
+        self.assertTrue(text.endswith("Disfrutad."))
+
+
+class MainTests(unittest.TestCase):
+    ENV = {"TELEGRAM_BOT_TOKEN": "t", "TELEGRAM_CHAT_ID": "-100123", "TELEGRAM_THREAD_ID": "143"}
+
+    def run_main(self, updates, send_ok=True, argv=()):
+        calls = []
+
+        def fake_api(token, method, data, files=None):
+            calls.append((method, data))
+            if method == "getUpdates":
+                return {"ok": True, "result": updates if "offset" not in data else []}
+            return {"ok": send_ok}
+
+        with patch.dict(welcome.os.environ, self.ENV, clear=True), \
+             patch.object(welcome, "_api_call", side_effect=fake_api), \
+             patch.object(welcome.time, "time", return_value=NOW), \
+             redirect_stdout(io.StringIO()) as out:
+            code = welcome.main(list(argv))
+        return code, calls, out.getvalue()
+
+    def test_sends_one_greeting_to_thread_and_confirms(self):
+        code, calls, _ = self.run_main([joined(10, ANA), member_change(11, LUIS, LEFT, MEMBER)])
+        self.assertEqual(code, 0)
+        self.assertEqual([m for m, _ in calls], ["getUpdates", "sendMessage", "getUpdates"])
+        self.assertEqual(calls[1][1]["message_thread_id"], "143")
+        self.assertIn("Os doy la bienvenida", calls[1][1]["text"])
+        self.assertEqual(calls[2][1]["offset"], 12)
+
+    def test_failed_send_leaves_updates_unconfirmed(self):
+        code, calls, _ = self.run_main([joined(10, ANA)], send_ok=False)
+        self.assertEqual(code, 1)
+        self.assertEqual([m for m, _ in calls], ["getUpdates", "sendMessage"])
+
+    def test_updates_without_joins_are_confirmed_silently(self):
+        code, calls, _ = self.run_main([{"update_id": 7, "message": {"chat": CHAT, "date": OLD, "text": "hola"}}])
+        self.assertEqual(code, 0)
+        self.assertEqual([m for m, _ in calls], ["getUpdates", "getUpdates"])
+
+    def test_recent_joins_wait_for_the_captcha(self):
+        code, calls, _ = self.run_main([joined(10, ANA), joined(11, LUIS, date=NOW - 60)])
+        self.assertEqual(code, 0)
+        self.assertNotIn("Luis", calls[1][1]["text"])
+        self.assertEqual(calls[2][1]["offset"], 11)
+
+    def test_only_recent_updates_are_left_untouched(self):
+        code, calls, _ = self.run_main([joined(10, ANA, date=NOW - 60)])
+        self.assertEqual(code, 0)
+        self.assertEqual([m for m, _ in calls], ["getUpdates"])
+
+    def test_dry_run_prints_without_sending_or_confirming(self):
+        code, calls, out = self.run_main([joined(10, ANA)], argv=["--dry-run"])
+        self.assertEqual(code, 0)
+        self.assertEqual([m for m, _ in calls], ["getUpdates"])
+        self.assertIn("@ana_oath", out)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,41 @@
+# .github/workflows/welcome.yml
+#
+# Saluda a quien entra en el grupo. Cada 30 minutos lee las altas pendientes
+# y envía un único saludo con todas al tema General. No escribe en el repo.
+
+name: Bienvenida
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+
+  # Lanzamiento manual desde la pestaña Actions
+  workflow_dispatch:
+
+# Dos ejecuciones a la vez podrían saludar dos veces a la misma persona.
+concurrency:
+  group: welcome
+  cancel-in-progress: false
+
+jobs:
+  welcome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Saludar a las altas nuevas
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID:   ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_THREAD_ID: ${{ secrets.TELEGRAM_THREAD_ID }}
+        run: python welcome_new_members.py

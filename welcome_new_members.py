@@ -1,0 +1,217 @@
+"""
+welcome_new_members.py
+----------------------
+Script de un solo disparo: lee de Telegram las altas recientes del grupo, envía un
+único saludo con todas ellas al tema General y termina. GitHub Actions lo ejecuta
+cada 30 minutos, así que las entradas que llegan juntas comparten saludo.
+
+Telegram guarda las actualizaciones pendientes 24 horas. Solo se confirman después
+de enviar el saludo: si el envío falla, la siguiente ejecución lo vuelve a intentar.
+Las altas se detectan por el mensaje de servicio «X se ha unido» y, si el bot es
+administrador, por las actualizaciones chat_member, que llegan aunque el grupo
+oculte esos mensajes.
+
+Shieldy pide un captcha a quien entra y expulsa a quien no lo resuelve. Por eso las
+actualizaciones de los últimos SETTLE_SECONDS esperan a la siguiente ejecución: para
+entonces quien no pasó el captcha ya ha salido y no se le saluda.
+
+Uso:
+    python welcome_new_members.py             # saluda y confirma las actualizaciones
+    python welcome_new_members.py --dry-run   # muestra el saludo sin enviar ni confirmar
+
+Variables de entorno requeridas (GitHub Secrets):
+    TELEGRAM_BOT_TOKEN   — token del bot
+    TELEGRAM_CHAT_ID     — grupo destino
+
+Variables opcionales:
+    TELEGRAM_THREAD_ID   — tema donde se saluda (General)
+"""
+
+import html
+import json
+import logging
+import os
+import sys
+import time
+import urllib.error
+
+from send_daily_card import _api_call
+
+# ── Logging ──────────────────────────────────────────────────────────────────
+# Los registros de Actions son públicos: nunca registrar nombres de usuario.
+
+logging.basicConfig(
+    format="%(asctime)s [%(levelname)s] %(message)s",
+    level=logging.INFO,
+)
+log = logging.getLogger(__name__)
+
+ALLOWED_UPDATES = ["message", "chat_member"]
+MEMBER_STATUSES = {"creator", "administrator", "member"}
+SETTLE_SECONDS = 5 * 60  # margen para el captcha de Shieldy
+
+WELCOME_ONE = (
+    "Hola {names}. Te doy la bienvenida al grupo. Aquí nos encanta Oath y otros juegos "
+    "como Root, Arcs, Pax Pamir, John Company... ya ves por dónde vamos. Hay topics "
+    "para distintas provincias de España por si quieres programar una partida. "
+    "Diviértete, mantén siempre respeto y comparte tu amor por los juegos de mesa. "
+    "Disfruta."
+)
+WELCOME_MANY = (
+    "Hola {names}. Os doy la bienvenida al grupo. Aquí nos encanta Oath y otros juegos "
+    "como Root, Arcs, Pax Pamir, John Company... ya veis por dónde vamos. Hay topics "
+    "para distintas provincias de España por si queréis programar una partida. "
+    "Divertíos, mantened siempre respeto y compartid vuestro amor por los juegos de mesa. "
+    "Disfrutad."
+)
+
+
+# ── Lectura de altas ──────────────────────────────────────────────────────────
+
+def fetch_updates(token: str) -> list[dict]:
+    """Actualizaciones pendientes, sin esperar a que lleguen otras."""
+    try:
+        result = _api_call(token, "getUpdates", {
+            "timeout": 0,
+            "allowed_updates": json.dumps(ALLOWED_UPDATES),
+        })
+    except urllib.error.HTTPError as error:
+        if error.code == 409:
+            raise RuntimeError("El bot tiene un webhook activo: getUpdates no está disponible") from error
+        raise
+    if not result.get("ok"):
+        raise RuntimeError(f"Telegram rechazó getUpdates (error {result.get('error_code')})")
+    return result.get("result", [])
+
+
+def confirm_updates(token: str, last_update_id: int) -> None:
+    """Marca como leídas todas las actualizaciones hasta last_update_id incluida."""
+    _api_call(token, "getUpdates", {"offset": last_update_id + 1, "limit": 1, "timeout": 0})
+
+
+def same_chat(chat: dict, chat_id: str) -> bool:
+    """TELEGRAM_CHAT_ID puede ser el ID numérico o el @nombre público del grupo."""
+    if str(chat.get("id")) == chat_id:
+        return True
+    username = chat.get("username")
+    return bool(username) and chat_id.lstrip("@").lower() == username.lower()
+
+
+def is_member(chat_member: dict) -> bool:
+    status = chat_member.get("status")
+    return status in MEMBER_STATUSES or (status == "restricted" and chat_member.get("is_member", False))
+
+
+def new_members(updates: list[dict], chat_id: str) -> list[dict]:
+    """
+    Personas que han entrado en el grupo, en orden de llegada y sin repetir.
+    Se ignoran los bots y quien ha vuelto a salir antes del saludo.
+    """
+    members: dict[int, dict] = {}
+    for update in updates:
+        message = update.get("message") or {}
+        if message and same_chat(message.get("chat", {}), chat_id):
+            for user in message.get("new_chat_members", []):
+                if not user.get("is_bot"):
+                    members.setdefault(user["id"], user)
+            left = message.get("left_chat_member")
+            if left:
+                members.pop(left["id"], None)
+
+        change = update.get("chat_member") or {}
+        if change and same_chat(change.get("chat", {}), chat_id):
+            user = change.get("new_chat_member", {}).get("user", {})
+            if not user or user.get("is_bot"):
+                continue
+            was_in = is_member(change.get("old_chat_member", {}))
+            now_in = is_member(change.get("new_chat_member", {}))
+            if now_in and not was_in:
+                members.setdefault(user["id"], user)
+            elif was_in and not now_in:
+                members.pop(user["id"], None)
+    return list(members.values())
+
+
+def settled(updates: list[dict], now: float) -> list[dict]:
+    """
+    Actualizaciones anteriores a la primera demasiado reciente. Telegram las entrega
+    en orden y la confirmación es acumulativa, así que se corta ahí.
+    """
+    ready = []
+    for update in updates:
+        event = update.get("message") or update.get("chat_member") or {}
+        if now - event.get("date", 0) < SETTLE_SECONDS:
+            break
+        ready.append(update)
+    return ready
+
+
+# ── Saludo ────────────────────────────────────────────────────────────────────
+
+def mention(user: dict) -> str:
+    """@usuario si lo tiene; si no, su nombre enlazado a su perfil."""
+    if user.get("username"):
+        return "@" + html.escape(user["username"])
+    name = " ".join(filter(None, [user.get("first_name"), user.get("last_name")])) or "persona nueva"
+    return f'<a href="tg://user?id={user["id"]}">{html.escape(name)}</a>'
+
+
+def format_welcome(users: list[dict]) -> str:
+    mentions = [mention(user) for user in users]
+    names = mentions[0] if len(mentions) == 1 else ", ".join(mentions[:-1]) + " y " + mentions[-1]
+    template = WELCOME_ONE if len(users) == 1 else WELCOME_MANY
+    return template.format(names=names)
+
+
+def send_welcome(token: str, chat_id: str, text: str, thread_id: str = "") -> bool:
+    params = {"chat_id": chat_id, "text": text, "parse_mode": "HTML"}
+    if thread_id:
+        params["message_thread_id"] = thread_id
+    try:
+        result = _api_call(token, "sendMessage", params)
+    except (OSError, ValueError) as error:
+        log.error("Error al enviar el saludo (%s).", type(error).__name__)
+        return False
+    if not result.get("ok"):
+        log.error("Telegram rechazó el saludo (error %s).", result.get("error_code"))
+        return False
+    return True
+
+
+# ── Main ──────────────────────────────────────────────────────────────────────
+
+def main(argv: list[str] | None = None) -> int:
+    dry_run = "--dry-run" in (sys.argv[1:] if argv is None else argv)
+    token = os.environ.get("TELEGRAM_BOT_TOKEN", "")
+    chat_id = os.environ.get("TELEGRAM_CHAT_ID", "")
+    thread_id = os.environ.get("TELEGRAM_THREAD_ID", "")
+    if not token or not chat_id:
+        log.error("Faltan TELEGRAM_BOT_TOKEN o TELEGRAM_CHAT_ID")
+        return 1
+
+    pending = fetch_updates(token)
+    updates = settled(pending, time.time())
+    if len(updates) < len(pending):
+        log.info("%d actualizaciones recientes esperan a la próxima ejecución.", len(pending) - len(updates))
+    if not updates:
+        log.info("No hay actualizaciones listas.")
+        return 0
+
+    users = new_members(updates, chat_id)
+    log.info("%d actualizaciones, %d altas nuevas.", len(updates), len(users))
+
+    if dry_run:
+        print(format_welcome(users) if users else "Nadie a quien saludar.")
+        return 0
+
+    if users and not send_welcome(token, chat_id, format_welcome(users), thread_id):
+        return 1  # sin confirmar: la próxima ejecución lo reintenta
+
+    confirm_updates(token, max(update["update_id"] for update in updates))
+    if users:
+        log.info("Saludo enviado.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
