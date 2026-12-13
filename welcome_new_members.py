@@ -66,13 +66,15 @@ WELCOME_MANY = (
 )
 
 # Temas de cada juego: ID del tema (el número final de su enlace; en Telegram Web,
-# el que sigue al guion bajo). Oath no tiene tema: es el propio grupo. Solo se guarda el
+# el que sigue al guion bajo). Oath no tiene tema: es el propio grupo. Los juegos sin
+# tema propio se comentan en «Otros juegos». Solo se guarda el
 # número; el enlace se construye con TELEGRAM_CHAT_ID. Sin ID, el nombre va sin enlace.
 GAMES = ["Oath", "Root", "Arcs", "Pax Pamir", "John Company"]
 GAME_TOPICS: dict[str, int] = {
     "Root": 4517,
     "Arcs": 4173,
     "Pax Pamir": 5240,
+    "John Company": 1342,
     "otros juegos": 1342,
 }
 
