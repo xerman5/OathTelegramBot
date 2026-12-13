@@ -51,14 +51,14 @@ MEMBER_STATUSES = {"creator", "administrator", "member"}
 SETTLE_SECONDS = 5 * 60  # margen para el captcha de Shieldy
 
 WELCOME_ONE = (
-    "Hola {names}. Te doy la bienvenida al grupo. Aquí nos encanta {oath} y otros juegos "
+    "Hola {names}. Te doy la bienvenida al grupo. Aquí nos encanta {oath} y {other_games} "
     "como {others}... ya ves por dónde vamos. Hay topics "
     "para distintas provincias de España por si quieres programar una partida. "
     "Diviértete, mantén siempre respeto y comparte tu amor por los juegos de mesa. "
     "Disfruta."
 )
 WELCOME_MANY = (
-    "Hola {names}. Os doy la bienvenida al grupo. Aquí nos encanta {oath} y otros juegos "
+    "Hola {names}. Os doy la bienvenida al grupo. Aquí nos encanta {oath} y {other_games} "
     "como {others}... ya veis por dónde vamos. Hay topics "
     "para distintas provincias de España por si queréis programar una partida. "
     "Divertíos, mantened siempre respeto y compartid vuestro amor por los juegos de mesa. "
@@ -66,13 +66,14 @@ WELCOME_MANY = (
 )
 
 # Temas de cada juego: ID del tema (el número final de su enlace; en Telegram Web,
-# el que sigue al guion bajo). Solo se guarda el
+# el que sigue al guion bajo). Oath no tiene tema: es el propio grupo. Solo se guarda el
 # número; el enlace se construye con TELEGRAM_CHAT_ID. Sin ID, el nombre va sin enlace.
 GAMES = ["Oath", "Root", "Arcs", "Pax Pamir", "John Company"]
 GAME_TOPICS: dict[str, int] = {
     "Root": 4517,
     "Arcs": 4173,
     "Pax Pamir": 5240,
+    "otros juegos": 1342,
 }
 
 
@@ -185,7 +186,8 @@ def format_welcome(users: list[dict], chat_id: str = "") -> str:
     names = mentions[0] if len(mentions) == 1 else ", ".join(mentions[:-1]) + " y " + mentions[-1]
     games = [game_link(game, chat_id) for game in GAMES]
     template = WELCOME_ONE if len(users) == 1 else WELCOME_MANY
-    return template.format(names=names, oath=games[0], others=", ".join(games[1:]))
+    return template.format(names=names, oath=games[0], others=", ".join(games[1:]),
+                           other_games=game_link("otros juegos", chat_id))
 
 
 def send_welcome(token: str, chat_id: str, text: str, thread_id: str = "") -> bool:

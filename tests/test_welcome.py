@@ -68,10 +68,11 @@ class FormatWelcomeTests(unittest.TestCase):
         self.assertTrue(text.endswith("Disfrutad."))
 
     def test_games_with_topic_link_to_it(self):
-        with patch.dict(welcome.GAME_TOPICS, {"Oath": 7, "Arcs": 9}, clear=True):
+        with patch.dict(welcome.GAME_TOPICS, {"Oath": 7, "Arcs": 9, "otros juegos": 5}, clear=True):
             private = welcome.format_welcome([ANA], "-100123")
             public = welcome.format_welcome([ANA], "@OathES")
-        self.assertIn('nos encanta <a href="https://t.me/c/123/7">Oath</a> y otros juegos como Root, '
+        self.assertIn('nos encanta <a href="https://t.me/c/123/7">Oath</a> y '
+                      '<a href="https://t.me/c/123/5">otros juegos</a> como Root, '
                       '<a href="https://t.me/c/123/9">Arcs</a>, Pax Pamir, John Company...', private)
         self.assertIn('<a href="https://t.me/OathES/7">Oath</a>', public)
 
