@@ -67,6 +67,19 @@ class FormatWelcomeTests(unittest.TestCase):
         self.assertIn("por si queréis programar una partida", text)
         self.assertTrue(text.endswith("Disfrutad."))
 
+    def test_games_with_topic_link_to_it(self):
+        with patch.dict(welcome.GAME_TOPICS, {"Oath": 7, "Arcs": 9}, clear=True):
+            private = welcome.format_welcome([ANA], "-100123")
+            public = welcome.format_welcome([ANA], "@OathES")
+        self.assertIn('nos encanta <a href="https://t.me/c/123/7">Oath</a> y otros juegos como Root, '
+                      '<a href="https://t.me/c/123/9">Arcs</a>, Pax Pamir, John Company...', private)
+        self.assertIn('<a href="https://t.me/OathES/7">Oath</a>', public)
+
+    def test_games_without_topic_stay_plain(self):
+        with patch.dict(welcome.GAME_TOPICS, {}, clear=True):
+            text = welcome.format_welcome([ANA], "-100123")
+        self.assertIn("nos encanta Oath y otros juegos como Root, Arcs, Pax Pamir, John Company...", text)
+
 
 class MainTests(unittest.TestCase):
     ENV = {"TELEGRAM_BOT_TOKEN": "t", "TELEGRAM_CHAT_ID": "-100123", "TELEGRAM_THREAD_ID": "143"}

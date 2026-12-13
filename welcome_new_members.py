@@ -51,19 +51,29 @@ MEMBER_STATUSES = {"creator", "administrator", "member"}
 SETTLE_SECONDS = 5 * 60  # margen para el captcha de Shieldy
 
 WELCOME_ONE = (
-    "Hola {names}. Te doy la bienvenida al grupo. Aquí nos encanta Oath y otros juegos "
-    "como Root, Arcs, Pax Pamir, John Company... ya ves por dónde vamos. Hay topics "
+    "Hola {names}. Te doy la bienvenida al grupo. Aquí nos encanta {oath} y otros juegos "
+    "como {others}... ya ves por dónde vamos. Hay topics "
     "para distintas provincias de España por si quieres programar una partida. "
     "Diviértete, mantén siempre respeto y comparte tu amor por los juegos de mesa. "
     "Disfruta."
 )
 WELCOME_MANY = (
-    "Hola {names}. Os doy la bienvenida al grupo. Aquí nos encanta Oath y otros juegos "
-    "como Root, Arcs, Pax Pamir, John Company... ya veis por dónde vamos. Hay topics "
+    "Hola {names}. Os doy la bienvenida al grupo. Aquí nos encanta {oath} y otros juegos "
+    "como {others}... ya veis por dónde vamos. Hay topics "
     "para distintas provincias de España por si queréis programar una partida. "
     "Divertíos, mantened siempre respeto y compartid vuestro amor por los juegos de mesa. "
     "Disfrutad."
 )
+
+# Temas de cada juego: ID del tema (el número final de su enlace; en Telegram Web,
+# el que sigue al guion bajo). Solo se guarda el
+# número; el enlace se construye con TELEGRAM_CHAT_ID. Sin ID, el nombre va sin enlace.
+GAMES = ["Oath", "Root", "Arcs", "Pax Pamir", "John Company"]
+GAME_TOPICS: dict[str, int] = {
+    "Root": 4517,
+    "Arcs": 4173,
+    "Pax Pamir": 5240,
+}
 
 
 # ── Lectura de altas ──────────────────────────────────────────────────────────
@@ -156,15 +166,33 @@ def mention(user: dict) -> str:
     return f'<a href="tg://user?id={user["id"]}">{html.escape(name)}</a>'
 
 
-def format_welcome(users: list[dict]) -> str:
+def topic_url(chat_id: str, topic_id: int) -> str:
+    """Enlace a un tema: t.me/<usuario>/<tema> si el grupo es público, t.me/c/... si no."""
+    if chat_id.startswith("@"):
+        return f"https://t.me/{chat_id[1:]}/{topic_id}"
+    return f"https://t.me/c/{chat_id.removeprefix('-100')}/{topic_id}"
+
+
+def game_link(game: str, chat_id: str) -> str:
+    topic_id = GAME_TOPICS.get(game)
+    if not topic_id or not chat_id:
+        return game
+    return f'<a href="{topic_url(chat_id, topic_id)}">{game}</a>'
+
+
+def format_welcome(users: list[dict], chat_id: str = "") -> str:
     mentions = [mention(user) for user in users]
     names = mentions[0] if len(mentions) == 1 else ", ".join(mentions[:-1]) + " y " + mentions[-1]
+    games = [game_link(game, chat_id) for game in GAMES]
     template = WELCOME_ONE if len(users) == 1 else WELCOME_MANY
-    return template.format(names=names)
+    return template.format(names=names, oath=games[0], others=", ".join(games[1:]))
 
 
 def send_welcome(token: str, chat_id: str, text: str, thread_id: str = "") -> bool:
-    params = {"chat_id": chat_id, "text": text, "parse_mode": "HTML"}
+    params = {
+        "chat_id": chat_id, "text": text, "parse_mode": "HTML",
+        "link_preview_options": json.dumps({"is_disabled": True}),
+    }
     if thread_id:
         params["message_thread_id"] = thread_id
     try:
@@ -201,10 +229,10 @@ def main(argv: list[str] | None = None) -> int:
     log.info("%d actualizaciones, %d altas nuevas.", len(updates), len(users))
 
     if dry_run:
-        print(format_welcome(users) if users else "Nadie a quien saludar.")
+        print(format_welcome(users, chat_id) if users else "Nadie a quien saludar.")
         return 0
 
-    if users and not send_welcome(token, chat_id, format_welcome(users), thread_id):
+    if users and not send_welcome(token, chat_id, format_welcome(users, chat_id), thread_id):
         return 1  # sin confirmar: la próxima ejecución lo reintenta
 
     confirm_updates(token, max(update["update_id"] for update in updates))

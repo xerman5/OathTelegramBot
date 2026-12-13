@@ -202,7 +202,8 @@ Para ajustarlo edita `.github/workflows/daily_card.yml`:
 08:41 UTC** (09:41 en invierno y 10:41 en verano en España peninsular).
 La **bienvenida** se ejecuta cada 30 minutos: lee las altas pendientes y envía
 un único saludo con todas al tema General (`TELEGRAM_THREAD_ID`), con singular o
-plural según cuántas sean. Telegram guarda las altas 24 horas y solo se confirman
+plural según cuántas sean. Los juegos nombrados enlazan a su tema si figuran en
+`GAME_TOPICS` (solo el número del tema; el enlace se forma con `TELEGRAM_CHAT_ID`). Telegram guarda las altas 24 horas y solo se confirman
 tras saludar, así que un envío fallido se reintenta en la siguiente ejecución.
 Detecta el mensaje «X se ha unido»; si el bot es administrador, también las altas
 que el grupo oculte. Las altas de los últimos 5 minutos esperan a la siguiente
