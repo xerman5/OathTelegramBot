@@ -171,7 +171,7 @@ En tu repo: **Settings → Secrets and variables → Actions → New repository 
 | `TELEGRAM_THREAD_ID`  | ID del tema del grupo (General), opcional; la bienvenida no lo usa |
 | `GEMINI_API_KEY`      | Clave de Gemini, necesaria para el resumen semanal |
 | `YOUTUBE_API_KEY`     | Opcional. Clave de YouTube Data API v3 para buscar vídeos por tema en el resumen |
-| `BGG_API_TOKEN`       | Opcional. Token de la API XML de BGG para la sección de hotness |
+| `BGG_API_TOKEN`       | Opcional. Token de la API XML de BGG (aprobada el 14/12/2026, uso no comercial): hotness e imagen del juego en las noticias del vídeo sin foto |
 
 No imprimas credenciales ni URLs que las contengan en los logs.
 
@@ -283,12 +283,12 @@ compacto. Unas palabras clave fijas del script reparten cada novedad en su secci
 | Root · Ahoy · Vast | Leder sobre esos juegos, más dos noticias de Leder como máximo. |
 | Creadores | Creadores que hablan de los juegos anteriores. |
 | En la BGG | Los hilos, reseñas y partidas más interesantes de BoardGameGeek. |
-| Lo más caliente en la BGG | Con `BGG_API_TOKEN`: top 10 de la hotness con su movimiento semanal (↑, ↓, = o «nuevo»), nuestros juegos del top 50 en negrita y una frase de Gemini. |
+| Lo más caliente en la BGG | Con `BGG_API_TOKEN`: top 10 de la hotness con su movimiento semanal (↑, ↓, = o «nuevo»), nuestros juegos del top 50 en negrita, una frase de Gemini (que ve también esos juegos; sin tildes se rechaza) y el enlace «Powered by BGG», obligatorio para las aplicaciones públicas de la API. |
 | También en la mesa | De 4 a 5 enlaces breves a piezas de creadores sobre otros juegos. |
 
 El mensaje no lleva emojis. Tras él va un álbum, «Imágenes de la semana», con
 hasta cuatro fotos; cada una lleva su enlace y su crédito, con @ delante cuando es
-de un usuario («@pxlcrow en Bluesky», «@catforscale en la BGG»). Las candidatas, como mucho 32 y dos por publicación, salen por
+de un usuario («@pxlcrow en Bluesky», «@catforscale en la BGG»). Las candidatas, como mucho 48 y dos por publicación, salen por
 este orden de:
 
 1. las cuentas oficiales: Bluesky de Buried Giant, Cole Wehrle y Leder, e imágenes
@@ -299,7 +299,8 @@ este orden de:
    (`api.bsky.app`; `public.api.bsky.app` no permite buscar sin cuenta) y se queda
    con las 12 publicaciones con fotos y nuestras palabras clave que más «me gusta»
    tienen;
-4. las fotos que la comunidad sube a BGG (en la miniatura mayor que da el RSS, 400×300).
+4. las fotos que la comunidad sube a BGG (en la miniatura mayor que da el RSS, 400×300),
+   con 12 plazas reservadas: antes, las de Bluesky llenaban el cupo y las dejaban fuera.
 
 Gemini mira las miniaturas y elige las que merecen la pena, o ninguna, y descarta
 anuncios y coincidencias de nombre. Cada foto lleva su autor y el enlace al original. Si Telegram rechaza el
@@ -335,7 +336,10 @@ anterior, hasta un máximo de catorce días.
 Cada edición abre con un vídeo vertical (4:5, dos minutos como mucho) que va
 antes del texto y sustituye al álbum:
 
-1. Cabecera: título, fecha y un resumen de la semana en una frase.
+1. Portada sobre la plantilla de pergamino con mapa (`assets/portada_cronicas.jpg`, del
+   usuario): fecha arriba a la izquierda, en dos líneas, y título y resumen en el hueco
+   central; un resumen de más de 150 caracteres va con letra menor. Sin la plantilla,
+   la cabecera clásica sobre una foto de la semana.
 2. Hasta 10 diapositivas en tres bloques:
    - oficiales (3 o 4): Buried Giant, Cole Wehrle, Leder Games y Patrick Leder;
    - comunidad (1 o 2): cada una agrupa 2 o 3 breves del mismo tipo (dudas de
@@ -344,15 +348,20 @@ antes del texto y sustituye al álbum:
    - mundillo (2 o 3): reseñas, análisis y vídeos de creadores y medios.
 
    Cada noticia lleva sección, titular y una o dos frases, con sus fotos
-   encadenadas con un zoom lento; sin foto, el texto sale más grande sobre una
-   foto desenfocada de la galería. Los usuarios llevan @.
-3. Galería: de 8 a 16 fotos de los juegos, de unos 2,8 s, con movimientos
-   alternos y crédito; tantas como quepan para no pasar de dos minutos.
-4. Cierre: los enlaces están en el mensaje de abajo.
+   encadenadas con un zoom lento. Los vídeos de YouTube aportan su miniatura
+   (máxima resolución o, si no existe, 480×360), solo para el vídeo, no para el
+   álbum. Si Gemini no asigna foto a una noticia y hay `BGG_API_TOKEN`, lleva la
+   imagen del juego del que habla (`/xmlapi2/thing`, juego detectado por los nombres
+   de los RSS de BGG en `digest_sources.json`). Sin foto, el texto sale más grande
+   sobre una foto desenfocada de la galería. Los usuarios llevan @.
+3. Galería: un rótulo de 2,5 s y de 8 a 16 fotos de los juegos, de unos 2,8 s, con
+   movimientos alternos y crédito; tantas como quepan para no pasar de dos minutos.
+4. Cierre: los enlaces están en el mensaje de abajo, con el logo «Powered by BGG»
+   (`assets/powered_by_bgg.png`) al pie.
 
 Gemini escribe el guion (`write_video_script`, nivel gratuito de Flash): lee las
 novedades, con hasta ocho mensajes de cada hilo de la BGG y su autor, y mira
-hasta 40 miniaturas para asignar fotos a cada noticia y elegir la galería. El
+hasta 48 miniaturas para asignar fotos a cada noticia y elegir la galería. El
 script valida el guion (identificadores reales, bloques, fotos sin repetir,
 longitudes y tildes) y, si el texto no cabe en unos 80 s de lectura, quita la
 última diapositiva del bloque más largo; si no es válido, prueba otro modelo.
@@ -364,7 +373,8 @@ un jingle elegido por el usuario (124 pulsaciones, do mayor, C-Am-F-G): bajo
 sintético, acordes cortos, caja de música y batería pop, alargado a 16 compases
 con variaciones; suena igual de principio a fin.
 
-En Actions la edición con vídeo tarda unos 7 minutos. El workflow instala `ffmpeg` y la
+En Actions la edición con vídeo tarda unos 7 minutos; si Gemini está saturado (503 y
+tiempos agotados, como el 14/12/2026), los reintentos la alargan a unos 20. El workflow instala `ffmpeg` y la
 tipografía (`fonts-urw-base35`); Chrome ya viene en el runner. Cada captura de Chrome y cada paso de ffmpeg tienen un
 límite de tiempo. Si falla el guion, el montaje o el envío, la edición sale como siempre: texto y álbum. Las
 fotos del vídeo se guardan en el historial para no repetirlas. El vídeo se activa

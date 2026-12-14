@@ -1,6 +1,6 @@
 # Estado y continuidad del proyecto
 
-Última revisión: **13 de diciembre de 2026**. Este documento resume el estado
+Última revisión: **14 de diciembre de 2026**. Este documento resume el estado
 observado en la copia de trabajo; no certifica la ejecución remota de Actions.
 Actualizarlo cuando cambien el alcance, los datos o las decisiones del usuario.
 
@@ -41,6 +41,23 @@ nombrados enlazan a su tema (Oath no, es el propio grupo; John Company va a «Ot
 juegos»). El mismo día se envió al grupo un saludo de prueba (`--test-send`) y el
 usuario confirmó que se ve bien, con los enlaces.
 
+El 14/12/2026 la BGG aprobó el uso de su API XML (no comercial, sin coste). El
+token está en el secreto `BGG_API_TOKEN` y la vista previa confirmó la hotness.
+Como la aplicación es pública, BGG exige mostrar «Powered by BGG»: va como enlace
+en el bloque de hotness y como logo al pie del cierre del vídeo. Ese día el vídeo
+estrenó la portada con la plantilla de pergamino del usuario, la miniatura de
+YouTube y la imagen del juego en las noticias sin foto, plazas reservadas a las
+fotos de la BGG y un rótulo de galería más largo. La bienvenida pasó a «Te damos /
+Os damos la bienvenida». Gemini estuvo saturado y las vistas previas tardaron
+unos 20 minutos en lugar de 7.
+
+Ideas a explorar, sin decidir: dos boletines por semana (el domingo, galería y
+partidas recientes; el miércoles, el actual sin galería) y Twitch como fuente
+(Análisis Parálisis, Vis Lúdica y Mishi Geek publican allí casi todo; falta que el
+usuario cree la aplicación y confirmar los nombres de los canales). Más adelante,
+logos de cada juego para las diapositivas (en el repo privado, son marcas de las
+editoriales) y leer hilos completos con `/xmlapi2/thread`.
+
 El 14/12/2026 el saludo pasó al tema Bienvenida (el General renombrado, ID 1; se
 envía sin `message_thread_id`, que Telegram rechaza con el valor 1). Ese día
 quedaron dos problemas abiertos:
@@ -71,7 +88,7 @@ quedaron dos problemas abiertos:
 | Identificadores | IDs oficiales actuales; 108 referencias antiguas en `legacy_id`. | No reinterpretar IDs históricos sin considerar la migración. |
 | Publicación diaria | Carta montada y traducción fan desde `xerman5/oathbot-private`; CDN e inglés como alternativa. | Comprobar la primera ejecución remota. Regenerar el privado si cambian traducciones o catálogo. |
 | Bienvenida | Saludo agrupado cada 30 minutos en el tema Bienvenida; mención con @ o enlace al perfil; reintento si falla el envío; espera de 5 minutos por el captcha de Shieldy. | Saludo de prueba enviado y revisado el 13/12/2026. Primer saludo real el 14/12/2026 (Nes, en su segunda entrada). El cron de GitHub se retrasa horas; disparador externo por decidir. Si se configura un webhook en el bot, deja de funcionar. |
-| Crónicas de más allá de las Tierras Fronterizas | `send_weekly_digestv3.py` lee las fuentes de `digest_sources.json`, clasifica por claves fijas y usa Gemini sin búsqueda web como editor: crónica inicial de la semana y titulares enlazados sin resumen. Sin emojis; tras el texto, un álbum con hasta cuatro fotos (oficiales, Kickstarter, comunidad en Bluesky y BGG) elegidas por Gemini a partir de las miniaturas. La búsqueda de Bluesky aporta las fotos de jugadores que antes daba Reddit. | BGG entra por el RSS de cada juego. Reddit cerró sus RSS el 13/11/2026 (volvería con su API oficial, que requiere solicitud). Instagram no tiene acceso público; Twitch sí, con una aplicación gratuita (pendiente de decidir). Pendiente: API de BGG (solicitud enviada por el usuario) si hace falta más, API de YouTube activa; sección de hotness programada a la espera del token de la API de BGG (`BGG_API_TOKEN`); quizá, un buscador para agentes (Brave, Tavily o Exa) tras revisar sus condiciones. |
+| Crónicas de más allá de las Tierras Fronterizas | `send_weekly_digestv3.py` lee las fuentes de `digest_sources.json`, clasifica por claves fijas y usa Gemini sin búsqueda web como editor: crónica inicial de la semana y titulares enlazados sin resumen. Sin emojis; antes del texto, el vídeo de la edición (portada con plantilla, noticias con foto, galería y logo «Powered by BGG»); si el vídeo falla, tras el texto, un álbum con hasta cuatro fotos (oficiales, Kickstarter, comunidad en Bluesky y BGG) elegidas por Gemini a partir de las miniaturas. La búsqueda de Bluesky aporta las fotos de jugadores que antes daba Reddit. | BGG entra por el RSS de cada juego. Reddit cerró sus RSS el 13/11/2026 (volvería con su API oficial, que requiere solicitud). Instagram no tiene acceso público; Twitch sí, con una aplicación gratuita (el usuario la creará; canales iniciales: Análisis Parálisis, Vis Lúdica y Mishi Geek). API de YouTube activa. API de BGG activa desde el 14/12/2026 (`BGG_API_TOKEN`): hotness e imágenes de juegos; las fotos de la comunidad en BGG siguen llegando como miniaturas de 400×300 del RSS; quizá, un buscador para agentes (Brave, Tavily o Exa) tras revisar sus condiciones. |
 | Descarga local | Auditoría de 240 caras de NF y 60 cartas del Denizen Pack. `restore_nf_images.py` recupera y verifica los 240 PNG de NF. | La recuperación automática de Denizen y la importación de nuevas versiones siguen pendientes. |
 | Integridad | IDs, campos, caras enlazadas y PNG contrastados con fuentes oficiales. | Es una instantánea de la versión consultada; no acredita futuras actualizaciones. |
 | Español | Esquema `translations.es-ES`; glosario de 408 propuestas. | Las 300 traducciones tienen `name/text = null`, `status = pending`. |
