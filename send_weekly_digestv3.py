@@ -983,7 +983,11 @@ def validate_video_script(items: list[NewsItem], candidates: list[tuple[NewsItem
         for photo in record.get("fotos", [])[:VIDEO_PHOTOS_PER_STORY]:
             if photo not in used and (ref := photo_ref(photo)) is not None:
                 photos.append(ref)
-        return {"tipo": "noticia", "seccion": clean_text(record.get("seccion", ""))[:30] or "Novedades",
+        section = clean_text(record.get("seccion", ""))[:30]
+        # «mesa» es una categoría interna (otros juegos), no un nombre de sección.
+        if section.casefold() == "mesa":
+            section = "Industria"
+        return {"tipo": "noticia", "seccion": section or "Novedades",
                 "titular": headline, "texto": text, "fotos": photos, "enlace": items[index].link}
 
     official, world = [], []
@@ -1051,7 +1055,10 @@ def validate_video_script(items: list[NewsItem], candidates: list[tuple[NewsItem
     taken = {by_ref[ref] for ref in kept}
     gallery = []
     for photo in response.get("galeria", []):
-        if type(photo) is int and photo in usable and photo not in taken and photo not in gallery:
+        # Las miniaturas de YouTube solo ilustran su noticia: en la galería parecen capturas.
+        if type(photo) is not int or photo not in usable or "i.ytimg.com/" in candidates[photo][1].url:
+            continue
+        if photo not in taken and photo not in gallery:
             gallery.append(photo)
     gallery = gallery[:VIDEO_GALLERY]
     # Numeración final: primero las fotos de las diapositivas, después las de la galería.

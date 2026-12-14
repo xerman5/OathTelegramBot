@@ -395,6 +395,18 @@ class DigestTests(unittest.TestCase):
         self.assertIn("Root sube &lt;tres&gt;", markup)
         self.assertIn("powered_by_bgg.png", markup)
 
+    def test_video_gallery_skips_youtube_thumbnails_and_mesa_section(self):
+        items, candidates = self.video_material()
+        candidates[4] = (candidates[4][0], digest.Photo("https://i.ytimg.com/vi/x/maxresdefault.jpg", "t", "Canal en YouTube"))
+        slide = self.slide(0)
+        slide["seccion"] = "Mesa"
+        response = {"resumen": "Una semana con reseñas.", "oficiales": [slide, self.slide(1), self.slide(2)],
+                    "mundillo": [], "galeria": [4, 3]}
+        with patch.object(digest, "categorize", side_effect=lambda source, title: "bgs"):
+            script = digest.validate_video_script(items, candidates, set(range(5)), response, self.wednesday)
+        self.assertEqual([script["fotos"][i]["url"] for i in script["galeria"]], ["https://cdn.test/3.jpg"])
+        self.assertEqual(script["noticias"][0]["seccion"], "Industria")
+
     def test_cover_template_puts_the_date_in_two_lines(self):
         import make_digest_video as video
         markup = video.template_cover_html("Crónicas", "Edición del miércoles 9 de diciembre de 2026", "Resumen")
