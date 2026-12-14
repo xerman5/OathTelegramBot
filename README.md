@@ -68,7 +68,7 @@ assets/                    ← transcripciones automáticas de vídeos de 2Tomat
 | Generador | Exporta las 330 cartas de base y Denizen Pack, 108 con `legacy_id`. |
 | Carta del día | Pool de 255 cartas de New Foundations (162 del base conservadas, 33 habitantes de NF y 60 caras de edificios), sin sitios ni reliquias. Imagen montada y traducción desde el repositorio privado. |
 | Crónicas de más allá de las Tierras Fronterizas | Edición semanal con 58 fuentes (13 de BGG), búsqueda opcional en YouTube y cinco secciones. Vista previa remota con Gemini comprobada. |
-| Bienvenida | Saludo agrupado cada 30 minutos en el tema General, con espera de 5 minutos por el captcha de Shieldy. Falta la primera ejecución remota. |
+| Bienvenida | Saludo agrupado cada 30 minutos en el tema Bienvenida, con espera de 5 minutos por el captcha de Shieldy. Falta la primera ejecución remota. |
 | Preparación del español | Esquema en los JSON y 408 propuestas terminológicas. Las 300 traducciones siguen vacías. |
 | GitHub Actions | Llave de despliegue de solo lectura y secreto configurados. Falta comprobar la primera ejecución remota. |
 
@@ -168,7 +168,7 @@ En tu repo: **Settings → Secrets and variables → Actions → New repository 
 |-----------------------|--------------------------------|
 | `TELEGRAM_BOT_TOKEN`  | `123456789:ABC-DEF...`         |
 | `TELEGRAM_CHAT_ID`    | `@tu_canal` o `-1001234567890` |
-| `TELEGRAM_THREAD_ID`  | ID del tema del grupo (General), opcional; también lo usa la bienvenida |
+| `TELEGRAM_THREAD_ID`  | ID del tema del grupo (General), opcional; la bienvenida no lo usa |
 | `GEMINI_API_KEY`      | Clave de Gemini, necesaria para el resumen semanal |
 | `YOUTUBE_API_KEY`     | Opcional. Clave de YouTube Data API v3 para buscar vídeos por tema en el resumen |
 | `BGG_API_TOKEN`       | Opcional. Token de la API XML de BGG para la sección de hotness |
@@ -201,7 +201,7 @@ Para ajustarlo edita `.github/workflows/daily_card.yml`:
 **Crónicas de más allá de las Tierras Fronterizas** se ejecuta los **miércoles a las
 08:41 UTC** (09:41 en invierno y 10:41 en verano en España peninsular).
 La **bienvenida** se ejecuta cada 30 minutos: lee las altas pendientes y envía
-un único saludo con todas al tema General (`TELEGRAM_THREAD_ID`), con singular o
+un único saludo con todas al tema Bienvenida (el General del grupo renombrado), con singular o
 plural según cuántas sean. Los juegos nombrados enlazan a su tema si figuran en
 `GAME_TOPICS` (solo el número del tema; el enlace se forma con `TELEGRAM_CHAT_ID`). Telegram guarda las altas 24 horas y solo se confirman
 tras saludar, así que un envío fallido se reintenta en la siguiente ejecución.

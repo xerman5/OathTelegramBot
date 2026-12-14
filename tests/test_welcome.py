@@ -83,7 +83,7 @@ class FormatWelcomeTests(unittest.TestCase):
 
 
 class MainTests(unittest.TestCase):
-    ENV = {"TELEGRAM_BOT_TOKEN": "t", "TELEGRAM_CHAT_ID": "-100123", "TELEGRAM_THREAD_ID": "143"}
+    ENV = {"TELEGRAM_BOT_TOKEN": "t", "TELEGRAM_CHAT_ID": "-100123", "TELEGRAM_THREAD_ID": "143"}  # tema de la carta, no se usa
 
     def run_main(self, updates, send_ok=True, argv=()):
         calls = []
@@ -103,11 +103,11 @@ class MainTests(unittest.TestCase):
             code = welcome.main(list(argv))
         return code, calls, out.getvalue()
 
-    def test_sends_one_greeting_to_thread_and_confirms(self):
+    def test_sends_one_greeting_to_welcome_topic_and_confirms(self):
         code, calls, _ = self.run_main([joined(10, ANA), member_change(11, LUIS, LEFT, MEMBER)])
         self.assertEqual(code, 0)
         self.assertEqual([m for m, _ in calls], ["getUpdates", "sendMessage", "getUpdates"])
-        self.assertEqual(calls[1][1]["message_thread_id"], "143")
+        self.assertNotIn("message_thread_id", calls[1][1])
         self.assertIn("Os doy la bienvenida", calls[1][1]["text"])
         self.assertEqual(calls[2][1]["offset"], 12)
 
@@ -137,7 +137,7 @@ class MainTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual([m for m, _ in calls], ["getMe", "sendMessage"])
         self.assertTrue(calls[1][1]["text"].startswith("Hola @oath_bot. Te doy"))
-        self.assertEqual(calls[1][1]["message_thread_id"], "143")
+        self.assertNotIn("message_thread_id", calls[1][1])
 
     def test_dry_run_prints_without_sending_or_confirming(self):
         code, calls, out = self.run_main([joined(10, ANA)], argv=["--dry-run"])

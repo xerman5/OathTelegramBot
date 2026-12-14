@@ -1,13 +1,14 @@
 # .github/workflows/welcome.yml
 #
 # Saluda a quien entra en el grupo. Cada 30 minutos lee las altas pendientes
-# y envía un único saludo con todas al tema General. No escribe en el repo.
+# y envía un único saludo con todas al tema Bienvenida. No escribe en el repo.
+# Minutos 13 y 43: los cron en punto o en y media se retrasan o se saltan más.
 
 name: Bienvenida
 
 on:
   schedule:
-    - cron: "*/30 * * * *"
+    - cron: "13,43 * * * *"
 
   # Lanzamiento manual desde la pestaña Actions
   workflow_dispatch:
@@ -42,6 +43,5 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID:   ${{ secrets.TELEGRAM_CHAT_ID }}
-          TELEGRAM_THREAD_ID: ${{ secrets.TELEGRAM_THREAD_ID }}
           TEST_SEND: ${{ inputs.test_send && '--test-send' || '' }}
         run: python welcome_new_members.py $TEST_SEND

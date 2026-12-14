@@ -2,7 +2,7 @@
 
 ## Scope & Orientation
 
-Read [README.md](README.md) and [the project state](docs/ESTADO_PROYECTO.md) first. Four flows generate the public catalog, post daily cards, publish weekly news, and greet new group members (`welcome_new_members.py`, every 30 minutes, one grouped greeting in the General topic; never log member names). Local NF/Denizen images and terminology are prepared; Daily delivery picks from 255 New Foundations cards (retained base denizens, NF denizens, edifice faces; no sites or relics) and sends the mounted image and fan translation from the private repo `xerman5/oathbot-private`, falling back to the Buried Giant CDN and English text.
+Read [README.md](README.md) and [the project state](docs/ESTADO_PROYECTO.md) first. Four flows generate the public catalog, post daily cards, publish weekly news, and greet new group members (`welcome_new_members.py`, every 30 minutes, one grouped greeting in the Bienvenida topic (the renamed General, ID 1); never log member names). Local NF/Denizen images and terminology are prepared; Daily delivery picks from 255 New Foundations cards (retained base denizens, NF denizens, edifice faces; no sites or relics) and sends the mounted image and fan translation from the private repo `xerman5/oathbot-private`, falling back to the Buried Giant CDN and English text.
 
 ## Project Structure
 

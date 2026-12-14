@@ -2,7 +2,7 @@
 welcome_new_members.py
 ----------------------
 Script de un solo disparo: lee de Telegram las altas recientes del grupo, envía un
-único saludo con todas ellas al tema General y termina. GitHub Actions lo ejecuta
+único saludo con todas ellas al tema Bienvenida y termina. GitHub Actions lo ejecuta
 cada 30 minutos, así que las entradas que llegan juntas comparten saludo.
 
 Telegram guarda las actualizaciones pendientes 24 horas. Solo se confirman después
@@ -25,8 +25,8 @@ Variables de entorno requeridas (GitHub Secrets):
     TELEGRAM_BOT_TOKEN   — token del bot
     TELEGRAM_CHAT_ID     — grupo destino
 
-Variables opcionales:
-    TELEGRAM_THREAD_ID   — tema donde se saluda (General)
+El saludo va al tema Bienvenida, que es el tema General del grupo renombrado
+(ID 1). No usa TELEGRAM_THREAD_ID: ese es el tema de la carta diaria.
 """
 
 import html
@@ -51,6 +51,8 @@ log = logging.getLogger(__name__)
 ALLOWED_UPDATES = ["message", "chat_member"]
 MEMBER_STATUSES = {"creator", "administrator", "member"}
 SETTLE_SECONDS = 5 * 60  # margen para el captcha de Shieldy
+# Bienvenida es el tema General renombrado (ID 1). Telegram rechaza message_thread_id=1:
+# los mensajes enviados sin tema llegan a él.
 
 WELCOME_ONE = (
     "Hola {names}. Te doy la bienvenida al grupo. Aquí nos encanta {oath} y {other_games} "
@@ -194,13 +196,11 @@ def format_welcome(users: list[dict], chat_id: str = "") -> str:
                            other_games=game_link("otros juegos", chat_id))
 
 
-def send_welcome(token: str, chat_id: str, text: str, thread_id: str = "") -> bool:
+def send_welcome(token: str, chat_id: str, text: str) -> bool:
     params = {
         "chat_id": chat_id, "text": text, "parse_mode": "HTML",
         "link_preview_options": json.dumps({"is_disabled": True}),
     }
-    if thread_id:
-        params["message_thread_id"] = thread_id
     try:
         result = _api_call(token, "sendMessage", params)
     except (OSError, ValueError) as error:
@@ -214,13 +214,13 @@ def send_welcome(token: str, chat_id: str, text: str, thread_id: str = "") -> bo
 
 # ── Main ──────────────────────────────────────────────────────────────────────
 
-def send_test(token: str, chat_id: str, thread_id: str) -> int:
+def send_test(token: str, chat_id: str) -> int:
     """Saludo de ejemplo que menciona al propio bot, para no nombrar a nadie real."""
     me = _api_call(token, "getMe", {}).get("result", {})
     if not me.get("username"):
         log.error("No se pudo leer el usuario del bot.")
         return 1
-    if not send_welcome(token, chat_id, format_welcome([me], chat_id), thread_id):
+    if not send_welcome(token, chat_id, format_welcome([me], chat_id)):
         return 1
     log.info("Saludo de prueba enviado.")
     return 0
@@ -231,13 +231,12 @@ def main(argv: list[str] | None = None) -> int:
     dry_run = "--dry-run" in args
     token = os.environ.get("TELEGRAM_BOT_TOKEN", "")
     chat_id = os.environ.get("TELEGRAM_CHAT_ID", "")
-    thread_id = os.environ.get("TELEGRAM_THREAD_ID", "")
     if not token or not chat_id:
         log.error("Faltan TELEGRAM_BOT_TOKEN o TELEGRAM_CHAT_ID")
         return 1
 
     if "--test-send" in args:
-        return send_test(token, chat_id, thread_id)
+        return send_test(token, chat_id)
 
     pending = fetch_updates(token)
     updates = settled(pending, time.time())
@@ -254,7 +253,7 @@ def main(argv: list[str] | None = None) -> int:
         print(format_welcome(users, chat_id) if users else "Nadie a quien saludar.")
         return 0
 
-    if users and not send_welcome(token, chat_id, format_welcome(users, chat_id), thread_id):
+    if users and not send_welcome(token, chat_id, format_welcome(users, chat_id)):
         return 1  # sin confirmar: la próxima ejecución lo reintenta
 
     confirm_updates(token, max(update["update_id"] for update in updates))
