@@ -56,14 +56,14 @@ class NewMembersTests(unittest.TestCase):
 class FormatWelcomeTests(unittest.TestCase):
     def test_single_user_gets_singular_text(self):
         text = welcome.format_welcome([ANA])
-        self.assertTrue(text.startswith("Hola @ana_oath. Te doy la bienvenida al grupo."))
+        self.assertTrue(text.startswith("Hola @ana_oath. Te damos la bienvenida al grupo."))
         self.assertIn("ya ves por dónde vamos", text)
         self.assertTrue(text.endswith("Disfruta."))
 
     def test_several_users_get_plural_text_and_escaped_link(self):
         text = welcome.format_welcome([ANA, LUIS, {"id": 4, "first_name": "Eva", "username": "eva"}])
         self.assertTrue(text.startswith(
-            'Hola @ana_oath, <a href="tg://user?id=2">Luis &lt;Pérez&gt;</a> y @eva. Os doy la bienvenida'))
+            'Hola @ana_oath, <a href="tg://user?id=2">Luis &lt;Pérez&gt;</a> y @eva. Os damos la bienvenida'))
         self.assertIn("por si queréis programar una partida", text)
         self.assertTrue(text.endswith("Disfrutad."))
 
@@ -108,7 +108,7 @@ class MainTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual([m for m, _ in calls], ["getUpdates", "sendMessage", "getUpdates"])
         self.assertNotIn("message_thread_id", calls[1][1])
-        self.assertIn("Os doy la bienvenida", calls[1][1]["text"])
+        self.assertIn("Os damos la bienvenida", calls[1][1]["text"])
         self.assertEqual(calls[2][1]["offset"], 12)
 
     def test_failed_send_leaves_updates_unconfirmed(self):
@@ -136,7 +136,7 @@ class MainTests(unittest.TestCase):
         code, calls, _ = self.run_main([joined(10, ANA)], argv=["--test-send"])
         self.assertEqual(code, 0)
         self.assertEqual([m for m, _ in calls], ["getMe", "sendMessage"])
-        self.assertTrue(calls[1][1]["text"].startswith("Hola @oath_bot. Te doy"))
+        self.assertTrue(calls[1][1]["text"].startswith("Hola @oath_bot. Te damos"))
         self.assertNotIn("message_thread_id", calls[1][1])
 
     def test_check_never_reads_or_sends(self):

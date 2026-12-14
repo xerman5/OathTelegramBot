@@ -56,14 +56,14 @@ SETTLE_SECONDS = 5 * 60  # margen para el captcha de Shieldy
 # los mensajes enviados sin tema llegan a él.
 
 WELCOME_ONE = (
-    "Hola {names}. Te doy la bienvenida al grupo. Aquí nos encanta {oath} y {other_games} "
+    "Hola {names}. Te damos la bienvenida al grupo. Aquí nos encanta {oath} y {other_games} "
     "como {others}... ya ves por dónde vamos. Hay topics "
     "para distintas provincias de España por si quieres programar una partida. "
     "Diviértete, mantén siempre respeto y comparte tu amor por los juegos de mesa. "
     "Disfruta."
 )
 WELCOME_MANY = (
-    "Hola {names}. Os doy la bienvenida al grupo. Aquí nos encanta {oath} y {other_games} "
+    "Hola {names}. Os damos la bienvenida al grupo. Aquí nos encanta {oath} y {other_games} "
     "como {others}... ya veis por dónde vamos. Hay topics "
     "para distintas provincias de España por si queréis programar una partida. "
     "Divertíos, mantened siempre respeto y compartid vuestro amor por los juegos de mesa. "
