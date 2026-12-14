@@ -56,7 +56,14 @@ partidas recientes; el miércoles, el actual sin galería) y Twitch como fuente
 (Análisis Parálisis, Vis Lúdica y Mishi Geek publican allí casi todo; falta que el
 usuario cree la aplicación y confirmar los nombres de los canales). Más adelante,
 logos de cada juego para las diapositivas (en el repo privado, son marcas de las
-editoriales) y leer hilos completos con `/xmlapi2/thread`.
+editoriales).
+
+La vista previa del 14/12/2026 con «La BGG opina» leyó 6 debates de 25 hilos con
+`/xmlapi2/thread` y dio conclusiones razonables, sin nombres de usuario. Queda
+por confirmar una sobre los palos del mazo de Oath con New Foundations (hilo
+3808064), que suena a regla: si no lo es, hay que pedir a Gemini que no presente
+como regla la opinión de un usuario. «La BGG opina» e «Industria» salen sin foto;
+el usuario decidió dejarlo así y pulir tras la edición del miércoles 16/12/2026.
 
 El 14/12/2026 el saludo pasó al tema Bienvenida (el General renombrado, ID 1; se
 envía sin `message_thread_id`, que Telegram rechaza con el valor 1). Ese día
