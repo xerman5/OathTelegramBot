@@ -149,6 +149,31 @@ def new_members(updates: list[dict], chat_id: str) -> list[dict]:
     return list(members.values())
 
 
+def describe(updates: list[dict], chat_id: str) -> str:
+    """Recuento por tipo, sin nombres, para diagnosticar altas no detectadas."""
+    counts: dict[str, int] = {}
+    for update in updates:
+        message = update.get("message") or {}
+        change = update.get("chat_member") or {}
+        chat = (message or change).get("chat", {})
+        if not same_chat(chat, chat_id):
+            kind = "otro chat"
+        elif message.get("new_chat_members"):
+            kind = "mensaje de alta"
+        elif message.get("left_chat_member"):
+            kind = "mensaje de salida"
+        elif message:
+            kind = "mensaje"
+        elif change:
+            old = change.get("old_chat_member", {}).get("status")
+            new = change.get("new_chat_member", {}).get("status")
+            kind = f"chat_member {old}->{new}"
+        else:
+            kind = "otro"
+        counts[kind] = counts.get(kind, 0) + 1
+    return ", ".join(f"{kind}: {n}" for kind, n in sorted(counts.items())) or "ninguna"
+
+
 def settled(updates: list[dict], now: float) -> list[dict]:
     """
     Actualizaciones anteriores a la primera demasiado reciente. Telegram las entrega
@@ -248,6 +273,7 @@ def main(argv: list[str] | None = None) -> int:
 
     users = new_members(updates, chat_id)
     log.info("%d actualizaciones, %d altas nuevas.", len(updates), len(users))
+    log.info("Tipos: %s.", describe(updates, chat_id))
 
     if dry_run:
         print(format_welcome(users, chat_id) if users else "Nadie a quien saludar.")
