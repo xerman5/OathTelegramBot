@@ -228,6 +228,10 @@ __marimo__/
 *.[tT][iI][fF]
 *.[tT][iI][fF][fF]
 *.[bB][mM][pP]
+# Excepción: el logo «Powered by BGG», obligatorio en las aplicaciones públicas de su API.
+!assets/powered_by_bgg.png
+# Excepción: la plantilla de la portada del vídeo de las Crónicas.
+!assets/portada_cronicas.jpg
 *.[aA][vV][iI][fF]
 *.[hH][eE][iI][cC]
 *.[hH][eE][iI][fF]

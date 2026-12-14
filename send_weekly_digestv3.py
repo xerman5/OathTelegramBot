@@ -84,6 +84,7 @@ BGG_POST_LABELS = {"Review": "Reseña", "Session": "Partida"}
 BGG_SKIPPED_FORUMS = re.compile(r"^(?:Find Players|Trades|Marketplace|Sales)", re.IGNORECASE)
 LEDER_LIMIT = 2  # Noticias de Leder sin Root, Ahoy ni Vast, dentro de radar
 BGG_HOT_URL = "https://boardgamegeek.com/xmlapi2/hot?type=boardgame"
+BGG_THING_URL = "https://boardgamegeek.com/xmlapi2/thing?id={}"
 HOTNESS_TOP = 10
 BGG_ATTRIBUTION_URL = "https://boardgamegeek.com"
 YOUTUBE_SEARCH = "https://www.googleapis.com/youtube/v3/search"
@@ -98,7 +99,9 @@ MESA_LIMIT = 5
 MESA_PER_SOURCE = 3
 MESA_CANDIDATES = 60
 PHOTO_LIMIT = 4  # Fotos del álbum de la semana
-PHOTO_CANDIDATES = 40  # Miniaturas que ve Gemini
+PHOTO_CANDIDATES = 48  # Miniaturas que ve Gemini
+BGG_PHOTO_SLOTS = 12  # Plazas reservadas a las fotos de la BGG: si no, Bluesky las deja fuera
+VIDEO_THUMB_SLOTS = 8  # Miniaturas de vídeos de YouTube, solo para las diapositivas del vídeo
 INLINE_BUDGET = 14_000_000  # Bytes de imágenes por petición (Gemini admite 20 MB en total)
 PHOTOS_PER_POST = 2  # Para variar: una publicación con cinco fotos no llena el álbum
 CAPTION_LIMIT = 1024  # Pie de foto de Telegram
@@ -454,6 +457,27 @@ def group_bgg(items: list[NewsItem]) -> list[NewsItem]:
     return grouped
 
 
+def youtube_id(link: str) -> str:
+    url = urllib.parse.urlsplit(link)
+    host = (url.hostname or "").removeprefix("www.")
+    if host in {"youtube.com", "m.youtube.com"} and url.path == "/watch":
+        video = dict(urllib.parse.parse_qsl(url.query)).get("v", "")
+    elif host == "youtu.be":
+        video = url.path.strip("/")
+    else:
+        return ""
+    return video if re.fullmatch(r"[\w-]{6,20}", video) else ""
+
+
+def video_thumbnail(item: NewsItem) -> Photo | None:
+    """Miniatura de un vídeo de YouTube (sin gastar cuota): la máxima para el vídeo, la mediana para Gemini."""
+    video = youtube_id(item.link)
+    if not video:
+        return None
+    return Photo(f"https://i.ytimg.com/vi/{video}/maxresdefault.jpg", f"https://i.ytimg.com/vi/{video}/hqdefault.jpg",
+                 f"{item.source.name} en YouTube", f"Miniatura del vídeo «{item.title[:200]}»")
+
+
 def article_keys(title: str, link: str) -> set[str]:
     url = urllib.parse.urlsplit(link)
     host = (url.hostname or "").removeprefix("www.")
@@ -687,16 +711,25 @@ def format_hotness(ranking: list[dict], previous: list[dict] | None, comment: st
 def hotness_comment(api_key: str, ranking: list[dict], previous: list[dict] | None) -> str:
     """Una frase amena sobre la lista; si Gemini falla, la sección sale sin ella."""
     data = [{"puesto": entry["rank"], "juego": entry["name"], "movimiento": hotness_movement(entry, previous).strip() or "sin datos"}
-            for entry in ranking[:20]]
+            for entry in ranking[:20] + [entry for entry in ranking[20:50] if is_our_game(entry["name"])]]
     prompt = (
         "Escribe una sola frase breve y amena en español (máximo 140 caracteres) sobre la lista de juegos más "
         "populares de BoardGameGeek esta semana, para un grupo de jugadores de Oath. Básate solo en estos datos "
-        "(↑ sube, ↓ baja, nuevo entra, = repite). Si aparece un juego de Cole Wehrle o de Leder Games, menciónalo. "
+        "(↑ sube, ↓ baja, nuevo entra, = repite). La lista incluye el top 20 y, después, los juegos de Cole Wehrle "
+        "y Leder Games (Oath, Arcs, Root, Pax Pamir, John Company, Ahoy, Vast…) que estén entre los 50 primeros; "
+        "si aparece alguno, menciónalo con su puesto. "
         "Sin emojis ni Markdown; no inventes datos.\n" + json.dumps(data, ensure_ascii=False)
     )
     schema = {"type": "object", "properties": {"comentario": {"type": "string"}}, "required": ["comentario"]}
+    def validate(response: dict) -> str:
+        comment = clean_text(response["comentario"])[:160]
+        # Sin tildes ni eñes, mejor otro modelo (como en la crónica).
+        if len(comment) > 60 and not re.search(r"[áéíóúñü]", comment, re.IGNORECASE):
+            raise ValueError("Gemini escribió sin tildes")
+        return comment
+
     try:
-        return call_gemini(api_key, prompt, schema, lambda response: clean_text(response["comentario"])[:160], "el comentario de hotness")
+        return call_gemini(api_key, prompt, schema, validate, "el comentario de hotness")
     except RuntimeError:
         return ""
 
@@ -758,8 +791,12 @@ def build_message(items: list[NewsItem], featured: list[tuple[int, str]], mesa: 
                 break
 
 
-def photo_candidates(items: list[NewsItem], history: list[dict]) -> list[tuple[NewsItem, Photo]]:
-    """Fotos de la ventana, sin repetir: oficiales, Leder, Kyle Ferrin, comunidad (por «me gusta») y BGG (Oath delante)."""
+def photo_candidates(items: list[NewsItem], history: list[dict], videos: bool = False) -> list[tuple[NewsItem, Photo]]:
+    """Fotos de la ventana, sin repetir: oficiales, Leder, Kyle Ferrin, comunidad (por «me gusta») y BGG (Oath delante).
+
+    La BGG tiene plazas reservadas para que las de Bluesky no la dejen fuera. Con videos, se añaden las
+    miniaturas de los vídeos de YouTube, que solo sirven para ilustrar su diapositiva en el vídeo.
+    """
     seen = {entry["photo"] for edition in history for entry in edition["items"] if entry.get("photo")}
     rank = {"official": 0, "leder": 1, "artist": 2, "community": 3, "bgg": 4}
 
@@ -769,13 +806,22 @@ def photo_candidates(items: list[NewsItem], history: list[dict]) -> list[tuple[N
         return (rank[item.source.group], "Oath" not in item.source.name, -item.published.timestamp())
 
     ordered = sorted((item for item in items if item.photos and item.source.group in rank), key=order)
-    candidates = []
+    pools: dict[str, list[tuple[NewsItem, Photo]]] = {"own": [], "community": [], "bgg": [], "video": []}
     for item in ordered:
+        pool = item.source.group if item.source.group in pools else "own"
         for photo in item.photos[:PHOTOS_PER_POST]:
             if photo.url not in seen:
                 seen.add(photo.url)
-                candidates.append((item, photo))
-    return candidates[:PHOTO_CANDIDATES]
+                pools[pool].append((item, photo))
+    if videos:
+        for item in sorted(items, key=lambda item: -item.published.timestamp()):
+            thumb = video_thumbnail(item) if item.source.group in {"official", "leder", "creator", "youtube"} else None
+            if thumb and thumb.url not in seen:
+                seen.add(thumb.url)
+                pools["video"].append((item, thumb))
+    reserved = pools["bgg"][:BGG_PHOTO_SLOTS] + pools["video"][:VIDEO_THUMB_SLOTS]
+    room = max(0, PHOTO_CANDIDATES - len(reserved))
+    return (pools["own"] + pools["community"])[:room] + reserved
 
 
 PHOTO_PROMPT = """Eliges las fotos que acompañan a «Crónicas de más allá de las Tierras Fronterizas», un boletín semanal para un grupo de Telegram de jugadores de Oath.
@@ -1007,6 +1053,71 @@ def write_video_script(api_key: str, items: list[NewsItem], candidates: list[tup
                        "el guion del vídeo")
 
 
+def bgg_games(sources: tuple[Source, ...]) -> list[tuple[str, str]]:
+    """(nombre, id de BGG) de cada juego con RSS en digest_sources.json; los nombres largos, primero."""
+    games = []
+    for source in sources:
+        game_id = source.url.rstrip("/").rsplit("/", 1)[-1]
+        if source.group == "bgg" and game_id.isdigit():
+            games.append((source.name.split("·", 1)[-1].strip(), game_id))
+    return sorted(games, key=lambda game: -len(game[0]))
+
+
+def game_of(item: NewsItem, games: list[tuple[str, str]]) -> str:
+    """Id de BGG del juego del que habla una novedad, o «» si no se sabe."""
+    if item.source.group == "bgg":
+        game_id = item.source.url.rstrip("/").rsplit("/", 1)[-1]
+        if game_id.isdigit():
+            return game_id
+    # Con mayúsculas tal cual: «Root» es el juego; «root», una palabra cualquiera.
+    text = f"{item.title} {item.source.name}"
+    bases = [name.split(":", 1)[0].strip() for name, _ in games]
+    for name, game_id in games:
+        base, _, subtitle = (part.strip() for part in name.partition(":"))
+        variants = {name}
+        # «Oath: New Foundations» vale también como «New Foundations»; «Second Edition», no.
+        if subtitle and "Edition" not in subtitle:
+            variants.add(subtitle)
+        # «John Company» basta si ningún otro juego empieza igual («Oath» y «Arcs» tienen expansiones).
+        if subtitle and bases.count(base) == 1:
+            variants.add(base)
+        if any(re.search(rf"\b{re.escape(variant)}\b", text) for variant in variants):
+            return game_id
+    return ""
+
+
+def fetch_game_image(token: str, game_id: str) -> str:
+    """Imagen principal de un juego (API XML de BGG); «» si falla."""
+    request = urllib.request.Request(BGG_THING_URL.format(game_id),
+                                     headers={"Authorization": f"Bearer {token}", "User-Agent": "OathBot/1.0"})
+    try:
+        with urllib.request.urlopen(request, timeout=20) as response:
+            image = ET.fromstring(response.read()).findtext("item/image", "").strip()
+    except (OSError, ET.ParseError) as error:
+        log.warning("No se pudo leer la imagen del juego %s en BGG (%s).", game_id, type(error).__name__)
+        return ""
+    return image if image.startswith("https://") else ""
+
+
+def add_game_images(script: dict, items: list[NewsItem], games: list[tuple[str, str]], token: str) -> None:
+    """Las noticias del vídeo que no tienen foto llevan la imagen del juego del que hablan."""
+    by_link = {item.link: item for item in items}
+    images: dict[str, str] = {}
+    for slide in script["noticias"]:
+        item = by_link.get(slide.get("enlace", ""))
+        if slide.get("tipo") != "noticia" or slide["fotos"] or not item:
+            continue
+        game_id = game_of(item, games)
+        if not game_id:
+            continue
+        if game_id not in images:
+            images[game_id] = fetch_game_image(token, game_id)
+        if images[game_id]:
+            script["fotos"].append({"url": images[game_id], "credito": "BoardGameGeek",
+                                    "enlace": f"https://boardgamegeek.com/boardgame/{game_id}"})
+            slide["fotos"] = [len(script["fotos"]) - 1]
+
+
 def make_edition_video(api_key: str, items: list[NewsItem], candidates: list[tuple[NewsItem, Photo]],
                        cutoff: datetime, output: Path) -> dict | None:
     """Guion con Gemini y montaje; devuelve el guion, o None si algo falla (la edición sale sin vídeo)."""
@@ -1014,6 +1125,9 @@ def make_edition_video(api_key: str, items: list[NewsItem], candidates: list[tup
         from make_digest_video import render_video
 
         script = write_video_script(api_key, items, candidates, cutoff)
+        bgg_token = os.environ.get("BGG_API_TOKEN", "")
+        if bgg_token:
+            add_game_images(script, items, bgg_games(load_sources()), bgg_token)
         script["duracion"] = render_video(script, output)
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
         log.warning("No se pudo crear el vídeo (%s).", type(error).__name__)
@@ -1140,6 +1254,7 @@ def main() -> None:
     community = search_bluesky_photos(start, cutoff, own_actors)
     log.info("Bluesky: %s publicaciones de la comunidad con fotos.", len(community))
     photos = photo_candidates(in_window + community, history)
+    video_photos = photo_candidates(in_window + community, history, videos=True)
     # Las fuentes artist solo aportan fotos.
     news = [item for item in in_window if item.source.group != "artist"]
     items = limit_mesa(select_items(group_bgg(news), start, cutoff, history))
@@ -1164,7 +1279,7 @@ def main() -> None:
         hotness = format_hotness(ranking, previous, hotness_comment(api_key, ranking, previous)) if ranking else ""
         message, published = build_message(items, featured, mesa, cutoff, hotness, chronicle)
         chosen = pick_photos(api_key, photos) if photos else []
-        video = (make_edition_video(api_key, items, photos, cutoff, VIDEO_FILE)
+        video = (make_edition_video(api_key, items, video_photos, cutoff, VIDEO_FILE)
                  if os.environ.get("DIGEST_VIDEO") == "1" and items else None)
         if args.preview:
             print(message)

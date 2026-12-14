@@ -25,6 +25,7 @@ from __future__ import annotations
 import html
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -41,6 +42,10 @@ PHOTO_HEIGHT = 700  # franja superior de las noticias con imagen
 READING_SPEED = 19  # caracteres por segundo, cómodo para leer en el móvil
 BRIEF_READING_SPEED = 30  # los breves son frases sueltas y se leen más deprisa
 GALLERY_SECONDS = 2.8
+ASSETS = Path(__file__).resolve().parent / "assets"
+BGG_LOGO = ASSETS / "powered_by_bgg.png"
+COVER_TEMPLATE = ASSETS / "portada_cronicas.jpg"  # pergamino con mapa; sin él, la portada clásica
+GALLERY_TITLE_SECONDS = 2.5  # rótulo «Galería de la semana»: tiempo para leerlo
 GALLERY_MIN, GALLERY_MAX = 8, 16  # fotos de la galería
 TARGET_SECONDS = 120  # la galería se acorta (hasta GALLERY_MIN) para no pasar de aquí
 PHOTO_FADE = 0.5    # fundido entre fotos de una misma noticia
@@ -165,6 +170,8 @@ def background(photo: Path | None, strong: bool = False) -> str:
 
 
 def cover_html(title: str, label: str, summary: str, photo: Path | None) -> str:
+    if COVER_TEMPLATE.exists():
+        return template_cover_html(title, label, summary)
     return page(f"""{background(photo)}
 <div class='card'>
   <div class='kicker'>{html.escape(label)}</div>
@@ -172,6 +179,25 @@ def cover_html(title: str, label: str, summary: str, photo: Path | None) -> str:
   <div style='font-size:86px; line-height:1.06; font-weight:600'>{html.escape(title)}</div>
   <div class='rule'></div>
   <div class='body' style='font-size:42px'>{html.escape(summary)}</div>
+</div>""")
+
+
+def template_cover_html(title: str, label: str, summary: str) -> str:
+    """Portada sobre la plantilla: fecha arriba a la izquierda, título y resumen en el hueco central."""
+    # «Edición del miércoles 9 de diciembre de 2026» en dos líneas: tras el día de la semana.
+    parts = re.match(r"(.*?\b(?:lunes|martes|miércoles|jueves|viernes|sábado|domingo))\s+(.+)", label, re.IGNORECASE)
+    date = "<br>".join(html.escape(part) for part in parts.groups()) if parts else html.escape(label)
+    # Un resumen largo se achica para no pisar el pueblo y el río de la parte de abajo.
+    summary_size = 36 if len(summary) <= 150 else 31
+    return page(f"""<div style="position:absolute; inset:0; background:url('{COVER_TEMPLATE.as_uri()}') center/cover"></div>
+<div style='position:absolute; left:130px; top:120px; width:520px'>
+  <div class='kicker' style='font-size:27px; line-height:1.55; white-space:nowrap'>{date}</div>
+  <div class='rule' style='margin:22px 0 0'></div>
+</div>
+<div style='position:absolute; left:150px; right:150px; top:440px; text-align:center'>
+  <div style='font-size:90px; line-height:1.04; font-weight:600; color:#3a2a1a'>{html.escape(title)}</div>
+  <div class='rule' style='margin:30px auto'></div>
+  <div class='body' style='font-size:{summary_size}px; line-height:1.3'>{html.escape(summary)}</div>
 </div>""")
 
 
@@ -227,16 +253,26 @@ def gallery_overlay_html(credit: str) -> str:
 
 
 def closing_html(title: str, photo: Path | None) -> str:
+    # Logo «Powered by BGG»: lo exige la API XML de BGG a las aplicaciones públicas.
+    logo = (f"<img src='{BGG_LOGO.as_uri()}' style='position:absolute; bottom:60px; left:50%; "
+            f"transform:translateX(-50%); width:300px'>") if BGG_LOGO.exists() else ""
     return page(f"""{background(photo)}
 <div class='card' style='align-items:center; text-align:center'>
   <div class='kicker'>{html.escape(title)}</div>
   <div class='rule'></div>
   <div style='font-size:56px; line-height:1.25'>Los enlaces, en el mensaje<br>de abajo</div>
-</div>""")
+</div>{logo}""")
 
 
 def download(url: str, folder: Path, name: str) -> Path | None:
     target = folder / f"{name}.jpg"
+    # Algunos vídeos de YouTube no tienen miniatura en máxima resolución: entonces, la de 480×360.
+    if "/maxresdefault." in url:
+        return download_one(url, target) or download_one(url.replace("/maxresdefault.", "/hqdefault."), target)
+    return download_one(url, target)
+
+
+def download_one(url: str, target: Path) -> Path | None:
     try:
         request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
         with urllib.request.urlopen(request, timeout=30) as response:
@@ -403,11 +439,11 @@ def build_scenes(script: dict, files: dict[str, Path | None]) -> tuple[list[Scen
     closing = Scene(2.5, closing_html(script["titulo"], backdrop))
     # La galería ocupa el tiempo que queda hasta TARGET_SECONDS, entre GALLERY_MIN y GALLERY_MAX fotos.
     used = sum(scene.seconds - scene.fade for scene in scenes[1:]) + scenes[0].seconds + closing.seconds
-    room = int((TARGET_SECONDS - used - 1.2) // (GALLERY_SECONDS - 0.35))
+    room = int((TARGET_SECONDS - used - GALLERY_TITLE_SECONDS) // (GALLERY_SECONDS - 0.35))
     gallery = gallery[:max(GALLERY_MIN, min(GALLERY_MAX, room))]
     if gallery:
         gallery_scene = len(scenes)
-        scenes.append(Scene(1.2, gallery_title_html(files[photos[gallery[0]]["url"]])))
+        scenes.append(Scene(GALLERY_TITLE_SECONDS, gallery_title_html(files[photos[gallery[0]]["url"]])))
         for turn, index in enumerate(gallery):
             scenes.append(Scene(GALLERY_SECONDS, gallery_overlay_html(photos[index]["credito"]),
                                 (files[photos[index]["url"]],), motion=turn, zoom=0.16, fade=0.35))

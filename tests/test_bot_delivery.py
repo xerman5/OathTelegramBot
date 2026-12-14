@@ -346,6 +346,48 @@ class DigestTests(unittest.TestCase):
         self.assertEqual(found[0].link, "https://bsky.app/profile/did:plc:x/post/2")
         self.assertTrue(requested[0].startswith("https://api.bsky.app/") and "since=2026-12-09T08%3A41%3A00Z" in requested[0])
 
+    def test_bgg_photos_keep_their_slots_and_videos_get_thumbnails(self):
+        community = digest.Source("Bluesky", "community")
+        bgg = digest.Source("BGG · Oath", "bgg", "https://boardgamegeek.com/rss/thing/291572")
+        items = [digest.NewsItem(community, f"Partida {n}", f"https://bsky.test/{n}", self.sunday - timedelta(days=1),
+                                 photos=(digest.Photo(f"https://bsky.test/{n}.jpg", f"https://bsky.test/{n}.jpg", "@a en Bluesky"),))
+                 for n in range(60)]
+        items.append(digest.NewsItem(bgg, "New Image for Oath", "https://boardgamegeek.com/image/1/oath",
+                                     self.sunday - timedelta(days=2),
+                                     photos=(digest.Photo("https://cf.test/1.jpg", "https://cf.test/1.jpg", "@b en la BGG"),)))
+        items.append(self.news(self.creator, "Oath: New Foundations, partida", "https://www.youtube.com/watch?v=abc123XYZ_-"))
+        album = digest.photo_candidates(items, [])
+        self.assertEqual(len(album), digest.PHOTO_CANDIDATES)
+        self.assertIn("https://cf.test/1.jpg", [photo.url for _, photo in album])
+        self.assertFalse(any("ytimg" in photo.url for _, photo in album))
+        video = digest.photo_candidates(items, [], videos=True)
+        thumb = next(photo for _, photo in video if "ytimg" in photo.url)
+        self.assertEqual(thumb.url, "https://i.ytimg.com/vi/abc123XYZ_-/maxresdefault.jpg")
+        self.assertEqual(thumb.credit, "Misut Meeple en YouTube")
+        self.assertEqual(len(video), digest.PHOTO_CANDIDATES)
+
+    def test_news_without_photo_get_the_game_image(self):
+        games = digest.bgg_games(digest.load_sources())
+        for title, game in (("Oath, reseña", "291572"), ("New Foundations unboxing", "420719"),
+                            ("John Company strategy", "332686"), ("the root of all evil", ""), ("Root: Homeland", "237182")):
+            self.assertEqual(digest.game_of(self.news(self.creator, title, "https://x.test"), games), game, title)
+        item = self.news(self.creator, "John Company strategy", "https://x.test/jc")
+        script = {"fotos": [], "noticias": [
+            {"tipo": "noticia", "fotos": [], "enlace": item.link},
+            {"tipo": "breves", "fotos": [], "enlace": item.link}]}
+        with patch.object(digest, "fetch_game_image", return_value="https://cf.test/jc.jpg") as fetch:
+            digest.add_game_images(script, [item], games, "token")
+        fetch.assert_called_once_with("token", "332686")
+        self.assertEqual(script["fotos"], [{"url": "https://cf.test/jc.jpg", "credito": "BoardGameGeek",
+                                            "enlace": "https://boardgamegeek.com/boardgame/332686"}])
+        self.assertEqual([slide["fotos"] for slide in script["noticias"]], [[0], []])
+
+    def test_cover_template_puts_the_date_in_two_lines(self):
+        import make_digest_video as video
+        markup = video.template_cover_html("Crónicas", "Edición del miércoles 9 de diciembre de 2026", "Resumen")
+        self.assertIn("Edición del miércoles<br>9 de diciembre de 2026", markup)
+        self.assertIn("portada_cronicas.jpg", markup)
+
     def test_photo_candidates_are_ordered_and_not_repeated(self):
         artist = digest.Source("Bluesky de Kyle Ferrin", "artist", kind="bluesky", actor="kyle")
         bgg_arcs = digest.Source("BGG · Arcs", "bgg", "https://boardgamegeek.com/rss/thing/359871")
