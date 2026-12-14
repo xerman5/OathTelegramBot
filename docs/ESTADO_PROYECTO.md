@@ -41,6 +41,22 @@ nombrados enlazan a su tema (Oath no, es el propio grupo; John Company va a «Ot
 juegos»). El mismo día se envió al grupo un saludo de prueba (`--test-send`) y el
 usuario confirmó que se ve bien, con los enlaces.
 
+El 14/12/2026 el saludo pasó al tema Bienvenida (el General renombrado, ID 1; se
+envía sin `message_thread_id`, que Telegram rechaza con el valor 1). Ese día
+quedaron dos problemas abiertos:
+
+- **Alta no detectada.** Nes entró en el grupo (se ve «Nes joined the group»), pero
+  la ejecución manual de las 12:25 UTC leyó 3 actualizaciones y detectó 0 altas. Las
+  actualizaciones quedaron confirmadas y no se pueden revisar. Se añadió un registro
+  con el recuento por tipo de actualización, sin nombres, y se ignoran los espacios
+  en `TELEGRAM_CHAT_ID`. Hay que revisar ese registro en la próxima alta.
+- **Retrasos del cron de GitHub.** En 18 horas solo hubo una ejecución programada.
+  El cron pasó a los minutos 13 y 43, lo que reduce el problema pero no lo resuelve.
+  Para más adelante queda decidir entre un disparador externo (p. ej. cron-job.org
+  lanzando `workflow_dispatch` con un token limitado a «Actions: write» en este
+  repo), un webhook siempre encendido o dejarlo así (Telegram guarda las altas 24
+  horas).
+
 ## Estado por área
 
 | Área | Hecho | Pendiente o límite |
@@ -48,7 +64,7 @@ usuario confirmó que se ve bien, con los enlaces.
 | Catálogo diario | Pool de 255: 162 del base conservadas, 33 habitantes de NF y 60 caras de edificios. | Actualización manual de catálogos preservando `translations`. |
 | Identificadores | IDs oficiales actuales; 108 referencias antiguas en `legacy_id`. | No reinterpretar IDs históricos sin considerar la migración. |
 | Publicación diaria | Carta montada y traducción fan desde `xerman5/oathbot-private`; CDN e inglés como alternativa. | Comprobar la primera ejecución remota. Regenerar el privado si cambian traducciones o catálogo. |
-| Bienvenida | Saludo agrupado cada 30 minutos en el tema Bienvenida; mención con @ o enlace al perfil; reintento si falla el envío; espera de 5 minutos por el captcha de Shieldy. | Saludo de prueba enviado y revisado el 13/12/2026. Falta ver el primer saludo a un alta real. Si se configura un webhook en el bot, deja de funcionar. |
+| Bienvenida | Saludo agrupado cada 30 minutos en el tema Bienvenida; mención con @ o enlace al perfil; reintento si falla el envío; espera de 5 minutos por el captcha de Shieldy. | Saludo de prueba enviado y revisado el 13/12/2026. El primer alta real (14/12/2026) no se detectó: revisar el registro de tipos en la próxima. El cron de GitHub se retrasa horas; disparador externo por decidir. Si se configura un webhook en el bot, deja de funcionar. |
 | Crónicas de más allá de las Tierras Fronterizas | `send_weekly_digestv3.py` lee las fuentes de `digest_sources.json`, clasifica por claves fijas y usa Gemini sin búsqueda web como editor: crónica inicial de la semana y titulares enlazados sin resumen. Sin emojis; tras el texto, un álbum con hasta cuatro fotos (oficiales, Kickstarter, comunidad en Bluesky y BGG) elegidas por Gemini a partir de las miniaturas. La búsqueda de Bluesky aporta las fotos de jugadores que antes daba Reddit. | BGG entra por el RSS de cada juego. Reddit cerró sus RSS el 13/11/2026 (volvería con su API oficial, que requiere solicitud). Instagram no tiene acceso público; Twitch sí, con una aplicación gratuita (pendiente de decidir). Pendiente: API de BGG (solicitud enviada por el usuario) si hace falta más, API de YouTube activa; sección de hotness programada a la espera del token de la API de BGG (`BGG_API_TOKEN`); quizá, un buscador para agentes (Brave, Tavily o Exa) tras revisar sus condiciones. |
 | Descarga local | Auditoría de 240 caras de NF y 60 cartas del Denizen Pack. `restore_nf_images.py` recupera y verifica los 240 PNG de NF. | La recuperación automática de Denizen y la importación de nuevas versiones siguen pendientes. |
 | Integridad | IDs, campos, caras enlazadas y PNG contrastados con fuentes oficiales. | Es una instantánea de la versión consultada; no acredita futuras actualizaciones. |

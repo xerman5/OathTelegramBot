@@ -68,7 +68,7 @@ assets/                    ← transcripciones automáticas de vídeos de 2Tomat
 | Generador | Exporta las 330 cartas de base y Denizen Pack, 108 con `legacy_id`. |
 | Carta del día | Pool de 255 cartas de New Foundations (162 del base conservadas, 33 habitantes de NF y 60 caras de edificios), sin sitios ni reliquias. Imagen montada y traducción desde el repositorio privado. |
 | Crónicas de más allá de las Tierras Fronterizas | Edición semanal con 58 fuentes (13 de BGG), búsqueda opcional en YouTube y cinco secciones. Vista previa remota con Gemini comprobada. |
-| Bienvenida | Saludo agrupado cada 30 minutos en el tema Bienvenida, con espera de 5 minutos por el captcha de Shieldy. Falta la primera ejecución remota. |
+| Bienvenida | Saludo agrupado cada 30 minutos en el tema Bienvenida, con espera de 5 minutos por el captcha de Shieldy. El primer alta real no se detectó y el cron de GitHub se retrasa; ver el estado del proyecto. |
 | Preparación del español | Esquema en los JSON y 408 propuestas terminológicas. Las 300 traducciones siguen vacías. |
 | GitHub Actions | Llave de despliegue de solo lectura y secreto configurados. Falta comprobar la primera ejecución remota. |
 
@@ -209,6 +209,10 @@ Detecta el mensaje «X se ha unido»; si el bot es administrador, también las a
 que el grupo oculte. Las altas de los últimos 5 minutos esperan a la siguiente
 ejecución, para no saludar a quien Shieldy expulse por no resolver el captcha.
 No funciona si el bot tiene un webhook configurado.
+El cron (minutos 13 y 43) depende de GitHub, que no garantiza la hora: puede
+retrasarse horas o saltarse ejecuciones. El registro de cada ejecución muestra el
+recuento por tipo de actualización (alta, salida, cambio de estado, otro chat), sin
+nombres.
 `python3 welcome_new_members.py --dry-run` muestra el saludo sin enviarlo ni
 confirmar nada (imprime nombres: no usarlo en Actions). Para ver el saludo en el
 grupo, lanzar **Actions → Bienvenida → Run workflow** con **Prueba** marcada
