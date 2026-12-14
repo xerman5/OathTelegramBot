@@ -85,6 +85,7 @@ BGG_SKIPPED_FORUMS = re.compile(r"^(?:Find Players|Trades|Marketplace|Sales)", r
 LEDER_LIMIT = 2  # Noticias de Leder sin Root, Ahoy ni Vast, dentro de radar
 BGG_HOT_URL = "https://boardgamegeek.com/xmlapi2/hot?type=boardgame"
 HOTNESS_TOP = 10
+BGG_ATTRIBUTION_URL = "https://boardgamegeek.com"
 YOUTUBE_SEARCH = "https://www.googleapis.com/youtube/v3/search"
 # Búsquedas fijas en la API de YouTube (100 unidades cada una; la cuota gratuita es de 10.000 al día).
 YOUTUBE_QUERIES = (
@@ -678,6 +679,8 @@ def format_hotness(ranking: list[dict], previous: list[dict] | None, comment: st
         lines.append(" · ".join(f'{entry_text(entry)}, puesto {entry["rank"]}' for entry in ours))
     if comment:
         lines.append(f"<i>{html.escape(comment)}</i>")
+    # Atribución obligatoria para las aplicaciones públicas de la API XML de BGG.
+    lines.append(f'<a href="{BGG_ATTRIBUTION_URL}">Powered by BGG</a>')
     return "\n".join(lines)
 
 

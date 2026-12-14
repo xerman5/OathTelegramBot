@@ -414,6 +414,7 @@ class DigestTests(unittest.TestCase):
         self.assertNotIn("Juego 11", block)
         self.assertEqual(lines[2], '<b><a href="https://boardgamegeek.com/boardgame/12">Oath: New Foundations</a></b> ↑8, puesto 12')
         self.assertEqual(lines[3], "<i>Arcs sube &lt;tres&gt; puestos</i>")
+        self.assertEqual(lines[4], '<a href="https://boardgamegeek.com">Powered by BGG</a>')
         self.assertNotIn("↑", digest.format_hotness(ranking, None))
         self.assertEqual(digest.previous_hotness([{"hotness": previous}, {"items": []}]), previous)
 
@@ -439,7 +440,8 @@ class DigestTests(unittest.TestCase):
         self.assertEqual([entry["name"] for entry in ranking], ["Brass: Birmingham", "Arcs"])
         self.assertEqual(opened[0].get_header("Authorization"), "Bearer token")
         message, _ = digest.build_message([], [], [], self.sunday, digest.format_hotness(ranking, None))
-        self.assertTrue(message.endswith("2. <b><a href=\"https://boardgamegeek.com/boardgame/359871\">Arcs</a></b>"))
+        self.assertIn("2. <b><a href=\"https://boardgamegeek.com/boardgame/359871\">Arcs</a></b>", message)
+        self.assertTrue(message.endswith('<a href="https://boardgamegeek.com">Powered by BGG</a>'))
 
     def test_message_sections_format_and_limits(self):
         video = digest.Source("Heavy Cardboard", "creator", "https://example.test/hc")
