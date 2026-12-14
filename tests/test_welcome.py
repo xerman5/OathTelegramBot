@@ -139,6 +139,12 @@ class MainTests(unittest.TestCase):
         self.assertTrue(calls[1][1]["text"].startswith("Hola @oath_bot. Te doy"))
         self.assertNotIn("message_thread_id", calls[1][1])
 
+    def test_check_never_reads_or_sends(self):
+        code, calls, _ = self.run_main([joined(10, ANA)], argv=["--check"])
+        self.assertEqual(code, 0)
+        self.assertNotIn("getUpdates", [m for m, _ in calls])
+        self.assertNotIn("sendMessage", [m for m, _ in calls])
+
     def test_dry_run_prints_without_sending_or_confirming(self):
         code, calls, out = self.run_main([joined(10, ANA)], argv=["--dry-run"])
         self.assertEqual(code, 0)

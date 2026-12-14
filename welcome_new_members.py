@@ -18,6 +18,7 @@ entonces quien no pasó el captcha ya ha salido y no se le saluda.
 Uso:
     python welcome_new_members.py             # saluda y confirma las actualizaciones
     python welcome_new_members.py --dry-run   # muestra el saludo sin enviar ni confirmar
+    python welcome_new_members.py --check     # diagnóstico: bot, webhook, grupo; no toca las altas
     python welcome_new_members.py --test-send # envía un saludo de ejemplo al bot mismo,
                                               # sin leer ni confirmar las altas
 
@@ -239,6 +240,29 @@ def send_welcome(token: str, chat_id: str, text: str) -> bool:
 
 # ── Main ──────────────────────────────────────────────────────────────────────
 
+def check(token: str, chat_id: str) -> int:
+    """Diagnóstico sin nombres de miembros: no lee ni confirma las altas pendientes."""
+    me = _api_call(token, "getMe", {}).get("result", {})
+    log.info("Bot: lee todos los mensajes del grupo (privacidad desactivada): %s.",
+             me.get("can_read_all_group_messages"))
+    hook = _api_call(token, "getWebhookInfo", {}).get("result", {})
+    log.info("Webhook configurado: %s. Actualizaciones pendientes: %s. Suscritas: %s.",
+             bool(hook.get("url")), hook.get("pending_update_count"),
+             hook.get("allowed_updates", "por defecto"))
+    chat = _api_call(token, "getChat", {"chat_id": chat_id})
+    if not chat.get("ok"):
+        log.error("getChat falló (error %s): TELEGRAM_CHAT_ID no corresponde a un chat del bot.",
+                  chat.get("error_code"))
+        return 1
+    info = chat.get("result", {})
+    log.info("Grupo: tipo %s, con temas: %s, el ID coincide con TELEGRAM_CHAT_ID: %s.",
+             info.get("type"), info.get("is_forum", False), same_chat(info, chat_id))
+    member = _api_call(token, "getChatMember", {"chat_id": chat_id, "user_id": me.get("id")})
+    status = member.get("result", {})
+    log.info("Estado del bot en el grupo: %s.", status.get("status"))
+    return 0
+
+
 def send_test(token: str, chat_id: str) -> int:
     """Saludo de ejemplo que menciona al propio bot, para no nombrar a nadie real."""
     me = _api_call(token, "getMe", {}).get("result", {})
@@ -259,6 +283,9 @@ def main(argv: list[str] | None = None) -> int:
     if not token or not chat_id:
         log.error("Faltan TELEGRAM_BOT_TOKEN o TELEGRAM_CHAT_ID")
         return 1
+
+    if "--check" in args:
+        return check(token, chat_id)
 
     if "--test-send" in args:
         return send_test(token, chat_id)
