@@ -708,6 +708,17 @@ def format_hotness(ranking: list[dict], previous: list[dict] | None, comment: st
     return "\n".join(lines)
 
 
+def hotness_for_video(ranking: list[dict], previous: list[dict] | None, comment: str) -> dict:
+    """Datos de la diapositiva de hotness del vídeo: el top 10 y nuestros juegos del top 50."""
+    def entry(item: dict) -> dict:
+        return {"puesto": item["rank"], "juego": item["name"], "movimiento": hotness_movement(item, previous).strip(),
+                "nuestro": is_our_game(item["name"])}
+
+    return {"top": [entry(item) for item in ranking[:HOTNESS_TOP]],
+            "nuestros": [entry(item) for item in ranking[HOTNESS_TOP:50] if is_our_game(item["name"])],
+            "comentario": comment}
+
+
 def hotness_comment(api_key: str, ranking: list[dict], previous: list[dict] | None) -> str:
     """Una frase amena sobre la lista; si Gemini falla, la sección sale sin ella."""
     data = [{"puesto": entry["rank"], "juego": entry["name"], "movimiento": hotness_movement(entry, previous).strip() or "sin datos"}
@@ -724,7 +735,7 @@ def hotness_comment(api_key: str, ranking: list[dict], previous: list[dict] | No
     def validate(response: dict) -> str:
         comment = clean_text(response["comentario"])[:160]
         # Sin tildes ni eñes, mejor otro modelo (como en la crónica).
-        if len(comment) > 60 and not re.search(r"[áéíóúñü]", comment, re.IGNORECASE):
+        if len(comment) > 30 and not re.search(r"[áéíóúñü]", comment, re.IGNORECASE):
             raise ValueError("Gemini escribió sin tildes")
         return comment
 
@@ -888,10 +899,9 @@ VIDEO_PROMPT = """Escribes el guion del vídeo semanal de «Crónicas de más al
 
 Primero recibes las novedades de la semana en JSON: id, grupo de la fuente (official: Buried Giant y Cole Wehrle; leder: Leder Games y Patrick Leder; creator: creadores y medios; youtube: vídeos de otros canales; bgg: foros de BoardGameGeek), categoría (mesa: un creador hablando de otros juegos), fuente, título, extracto y, en los hilos de la BGG, «mensajes»: extractos de los mensajes de la semana, cada uno empieza por «by» y el nombre de su autor. Después, las fotos candidatas: cada una con su número, su autor, el texto de su publicación, su descripción alternativa, la noticia a la que pertenece (o -1) y la imagen.
 
-Devuelve tres bloques, que se verán en este orden:
+Devuelve dos bloques, que se verán en este orden:
 - «oficiales» (3 o 4): lo que hacen y dicen Buried Giant, Cole Wehrle, Leder Games y Patrick Leder: lanzamientos, campañas, nuevos proyectos y expansiones, eventos, envíos y opiniones de los autores o la editorial. Primero Buried Giant. Solo novedades de los grupos official o leder.
-- «comunidad» (1 o 2 diapositivas): cada una reúne 2 o 3 «breves» del mismo tipo con un titular común («Dudas de reglas de la semana», «Partidas para el recuerdo»): dudas de reglas con su respuesta, partidas memorables, ayudas y creaciones de fans, debates. Cada breve: «id», «tema» (máximo 30 caracteres: «Empty Grounds», «Servidores en solitario») y «texto» (una frase, máximo 100 caracteres) que cuenta la pregunta y su respuesta, o lo ocurrido, citando a los usuarios con @ delante de su nombre («@pxlcrow»).
-- «mundillo» (2 o 3): lo más interesante de la gente relevante del mundillo: reseñas, análisis, artículos y vídeos de creadores y medios. Mejor si tratan de nuestros juegos (Oath, Arcs, Root, Pax Pamir, John Company, Ahoy, Vast…); una noticia de otros juegos (categoría mesa) solo si es de verdad notable.
+- «mundillo» (3 a 5): lo más interesante del sector y de la gente relevante: noticias de la industria (editoriales, medios, creadores que cambian de proyecto, campañas y lanzamientos notables), reseñas, análisis, artículos y vídeos de creadores y medios. Mejor si tratan de nuestros juegos (Oath, Arcs, Root, Pax Pamir, John Company, Ahoy, Vast…), pero incluye 2 o 3 noticias del sector aunque sean de otros juegos (categoría mesa) si son de verdad notables. Las dudas de reglas y los debates de los foros no van en el vídeo: están en el mensaje.
 
 En «oficiales» y «mundillo», cada diapositiva lleva:
   - «id»: el id de la novedad principal.
@@ -981,7 +991,8 @@ def validate_video_script(items: list[NewsItem], candidates: list[tuple[NewsItem
         index = news_item(record, allow_mesa=True)
         if index is not None and (slide := news_slide(record, index)):
             world.append(slide)
-    blocks = [official[:4], community[:2], world[:3]]
+    # Los breves de la comunidad ya no se piden (decisión del usuario): el sitio es para el mundillo.
+    blocks = [official[:4], community[:2], world[:5]]
 
     def letters(slide: dict) -> int:
         if slide["tipo"] == "breves":
@@ -1119,7 +1130,7 @@ def add_game_images(script: dict, items: list[NewsItem], games: list[tuple[str, 
 
 
 def make_edition_video(api_key: str, items: list[NewsItem], candidates: list[tuple[NewsItem, Photo]],
-                       cutoff: datetime, output: Path) -> dict | None:
+                       cutoff: datetime, output: Path, hotness: dict | None = None) -> dict | None:
     """Guion con Gemini y montaje; devuelve el guion, o None si algo falla (la edición sale sin vídeo)."""
     try:
         from make_digest_video import render_video
@@ -1128,6 +1139,8 @@ def make_edition_video(api_key: str, items: list[NewsItem], candidates: list[tup
         bgg_token = os.environ.get("BGG_API_TOKEN", "")
         if bgg_token:
             add_game_images(script, items, bgg_games(load_sources()), bgg_token)
+        if hotness:
+            script["hotness"] = hotness
         script["duracion"] = render_video(script, output)
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
         log.warning("No se pudo crear el vídeo (%s).", type(error).__name__)
@@ -1276,10 +1289,12 @@ def main() -> None:
 
     try:
         featured, mesa, chronicle = summarize_with_gemini(items, history, api_key) if items else ([], [], "")
-        hotness = format_hotness(ranking, previous, hotness_comment(api_key, ranking, previous)) if ranking else ""
+        comment = hotness_comment(api_key, ranking, previous) if ranking else ""
+        hotness = format_hotness(ranking, previous, comment) if ranking else ""
         message, published = build_message(items, featured, mesa, cutoff, hotness, chronicle)
         chosen = pick_photos(api_key, photos) if photos else []
-        video = (make_edition_video(api_key, items, video_photos, cutoff, VIDEO_FILE)
+        video = (make_edition_video(api_key, items, video_photos, cutoff, VIDEO_FILE,
+                                    hotness_for_video(ranking, previous, comment) if ranking else None)
                  if os.environ.get("DIGEST_VIDEO") == "1" and items else None)
         if args.preview:
             print(message)

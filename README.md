@@ -340,12 +340,14 @@ antes del texto y sustituye al álbum:
    usuario): fecha arriba a la izquierda, en dos líneas, y título y resumen en el hueco
    central; un resumen de más de 150 caracteres va con letra menor. Sin la plantilla,
    la cabecera clásica sobre una foto de la semana.
-2. Hasta 10 diapositivas en tres bloques:
+2. Hasta 9 diapositivas en dos bloques:
    - oficiales (3 o 4): Buried Giant, Cole Wehrle, Leder Games y Patrick Leder;
-   - comunidad (1 o 2): cada una agrupa 2 o 3 breves del mismo tipo (dudas de
-     reglas con su respuesta, partidas, ayudas de fans) con un titular común;
-     se leen más deprisa que las noticias (30 caracteres por segundo, no 19);
-   - mundillo (2 o 3): reseñas, análisis y vídeos de creadores y medios.
+   - mundillo (3 a 5): noticias del sector (2 o 3, aunque sean de otros juegos si
+     son notables), reseñas, análisis y vídeos de creadores y medios.
+
+   Desde el 14/12/2026 el vídeo no lleva breves de la comunidad (dudas de reglas y
+   debates de la BGG, decisión del usuario): siguen en el mensaje. El código aún
+   sabe montarlos (30 caracteres por segundo) si el guion los trajera.
 
    Cada noticia lleva sección, titular y una o dos frases, con sus fotos
    encadenadas con un zoom lento. Los vídeos de YouTube aportan su miniatura
@@ -354,9 +356,12 @@ antes del texto y sustituye al álbum:
    imagen del juego del que habla (`/xmlapi2/thing`, juego detectado por los nombres
    de los RSS de BGG en `digest_sources.json`). Sin foto, el texto sale más grande
    sobre una foto desenfocada de la galería. Los usuarios llevan @.
-3. Galería: un rótulo de 2,5 s y de 8 a 16 fotos de los juegos, de unos 2,8 s, con
+3. Con `BGG_API_TOKEN`, «Lo más caliente en la BGG» (8 s): el top 10 con su
+   movimiento, nuestros juegos en granate, los del top 50 debajo, la frase de
+   Gemini y el logo «Powered by BGG».
+4. Galería: un rótulo de 2,5 s y de 8 a 16 fotos de los juegos, de unos 2,8 s, con
    movimientos alternos y crédito; tantas como quepan para no pasar de dos minutos.
-4. Cierre: los enlaces están en el mensaje de abajo, con el logo «Powered by BGG»
+5. Cierre: los enlaces están en el mensaje de abajo, con el logo «Powered by BGG»
    (`assets/powered_by_bgg.png`) al pie.
 
 Gemini escribe el guion (`write_video_script`, nivel gratuito de Flash): lee las

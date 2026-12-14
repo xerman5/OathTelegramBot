@@ -45,6 +45,7 @@ GALLERY_SECONDS = 2.8
 ASSETS = Path(__file__).resolve().parent / "assets"
 BGG_LOGO = ASSETS / "powered_by_bgg.png"
 COVER_TEMPLATE = ASSETS / "portada_cronicas.jpg"  # pergamino con mapa; sin él, la portada clásica
+HOTNESS_SECONDS = 8.0  # diapositiva del top de la BGG
 GALLERY_TITLE_SECONDS = 2.5  # rótulo «Galería de la semana»: tiempo para leerlo
 GALLERY_MIN, GALLERY_MAX = 8, 16  # fotos de la galería
 TARGET_SECONDS = 120  # la galería se acorta (hasta GALLERY_MIN) para no pasar de aquí
@@ -78,26 +79,10 @@ SCRIPT_SCHEMA = {
     "properties": {
         "resumen": {"type": "string", "description": "1 frase, máximo 150 caracteres"},
         "oficiales": {"type": "array", "maxItems": 4, "items": NEWS_SLIDE},
-        "comunidad": {"type": "array", "maxItems": 2, "items": {
-            "type": "object",
-            "properties": {
-                "titular": {"type": "string", "description": "Titular común, máximo 50 caracteres"},
-                "breves": {"type": "array", "minItems": 2, "maxItems": 3, "items": {
-                    "type": "object",
-                    "properties": {
-                        "id": {"type": "integer"},
-                        "tema": {"type": "string", "description": "Máximo 30 caracteres"},
-                        "texto": {"type": "string", "description": "1 frase, máximo 100 caracteres; usuarios con @"},
-                    },
-                    "required": ["id", "tema", "texto"],
-                }},
-            },
-            "required": ["titular", "breves"],
-        }},
-        "mundillo": {"type": "array", "maxItems": 3, "items": NEWS_SLIDE},
+        "mundillo": {"type": "array", "maxItems": 5, "items": NEWS_SLIDE},
         "galeria": {"type": "array", "items": {"type": "integer"}, "maxItems": GALLERY_MAX},
     },
-    "required": ["resumen", "oficiales", "comunidad", "mundillo", "galeria"],
+    "required": ["resumen", "oficiales", "mundillo", "galeria"],
 }
 
 # Estilo común de los rótulos: pergamino, tinta oscura, óxido y serifa.
@@ -235,6 +220,34 @@ def slide_seconds(slide: dict) -> float:
         letters = len(slide["titular"]) + sum(len(b["tema"]) + len(b["texto"]) for b in slide["breves"])
         return 1.0 + letters / BRIEF_READING_SPEED
     return 1.0 + (len(slide["titular"]) + len(slide["texto"])) / READING_SPEED
+
+
+def hotness_html(data: dict, photo: Path | None) -> str:
+    """Top 10 de la hotness de la BGG, nuestros juegos destacados y el logo que exige su API."""
+    def row(entry: dict) -> str:
+        name = html.escape(entry["juego"])
+        name = f"<b class='accent'>{name}</b>" if entry.get("nuestro") else name
+        move = html.escape(entry.get("movimiento", ""))
+        move = f"<span style='font-size:26px; color:#7a6a52; flex-shrink:0'>{move}</span>" if move else ""
+        # Una línea por juego: los nombres largos se cortan con puntos suspensivos.
+        return (f"<div style='display:flex; gap:14px; align-items:baseline; white-space:nowrap'>"
+                f"<span class='accent'>{entry['puesto']}.</span>"
+                f"<span style='overflow:hidden; text-overflow:ellipsis'>{name}</span>{move}</div>")
+
+    rows = "".join(row(entry) for entry in data["top"])
+    ours = " · ".join(f"<b class='accent'>{html.escape(e['juego'])}</b>, puesto {e['puesto']}" for e in data["nuestros"])
+    ours = f"<div style='font-size:32px; margin-top:26px'>Y además: {ours}</div>" if ours else ""
+    comment = (f"<div style='font-size:30px; font-style:italic; color:#3d3326; margin-top:20px'>"
+               f"{html.escape(data['comentario'])}</div>") if data.get("comentario") else ""
+    logo = (f"<img src='{BGG_LOGO.as_uri()}' style='position:absolute; bottom:60px; left:50%; "
+            f"transform:translateX(-50%); width:260px'>") if BGG_LOGO.exists() else ""
+    return page(f"""{background(photo, strong=True)}
+<div class='card' style='justify-content:flex-start; padding-top:120px'>
+  <div class='kicker'>Lo más caliente en la BGG</div>
+  <div class='rule'></div>
+  <div style='font-size:40px; line-height:1.45'>{rows}</div>
+  {ours}{comment}
+</div>{logo}""")
 
 
 def gallery_title_html(photo: Path | None) -> str:
@@ -436,6 +449,8 @@ def build_scenes(script: dict, files: dict[str, Path | None]) -> tuple[list[Scen
         scenes.append(Scene(seconds, story_html(slide["seccion"], slide["titular"], slide["texto"], number,
                                                 len(slides), bool(shots), echo),
                             shots, box_height=PHOTO_HEIGHT, motion=number, zoom=0.08))
+    if script.get("hotness"):
+        scenes.append(Scene(HOTNESS_SECONDS, hotness_html(script["hotness"], echoes[len(slides) % len(echoes)])))
     closing = Scene(2.5, closing_html(script["titulo"], backdrop))
     # La galería ocupa el tiempo que queda hasta TARGET_SECONDS, entre GALLERY_MIN y GALLERY_MAX fotos.
     used = sum(scene.seconds - scene.fade for scene in scenes[1:]) + scenes[0].seconds + closing.seconds

@@ -382,6 +382,19 @@ class DigestTests(unittest.TestCase):
                                             "enlace": "https://boardgamegeek.com/boardgame/332686"}])
         self.assertEqual([slide["fotos"] for slide in script["noticias"]], [[0], []])
 
+    def test_video_hotness_slide_has_top_ten_our_games_and_bgg_logo(self):
+        import make_digest_video as video
+        ranking = [{"id": str(n), "rank": n, "name": f"Juego {n}"} for n in range(1, 41)]
+        ranking[7]["name"], ranking[32]["name"] = "Root", "Oath"
+        data = digest.hotness_for_video(ranking, [{"id": "8", "rank": 11, "name": "Root"}], "Root sube <tres>")
+        self.assertEqual(len(data["top"]), 10)
+        self.assertEqual(data["top"][7], {"puesto": 8, "juego": "Root", "movimiento": "↑3", "nuestro": True})
+        self.assertEqual([entry["juego"] for entry in data["nuestros"]], ["Oath"])
+        markup = video.hotness_html(data, None)
+        self.assertIn("Lo más caliente en la BGG", markup)
+        self.assertIn("Root sube &lt;tres&gt;", markup)
+        self.assertIn("powered_by_bgg.png", markup)
+
     def test_cover_template_puts_the_date_in_two_lines(self):
         import make_digest_video as video
         markup = video.template_cover_html("Crónicas", "Edición del miércoles 9 de diciembre de 2026", "Resumen")
