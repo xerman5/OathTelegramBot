@@ -53,8 +53,9 @@ quedaron dos problemas abiertos:
   diagnóstico (`--check`, input `check`) confirmó que el bot es administrador, que no
   hay webhook, que el ID coincide y que está suscrito a `message` y `chat_member`. A
   las 16:10 UTC un alta nueva se detectó (mensaje de alta y `chat_member`
-  left->member) y se saludó: la detección funciona. El fallo con Nes sigue sin
-  explicar.
+  left->member) y se saludó: era Nes. Lo más probable es que su primera entrada no
+  superase el captcha (Shieldy lo sacó y no se le saludó, como está previsto) y que
+  volviera a entrar después. La detección funciona.
 - **Retrasos del cron de GitHub.** En 18 horas solo hubo una ejecución programada.
   El cron pasó a los minutos 13 y 43, lo que reduce el problema pero no lo resuelve.
   Para más adelante queda decidir entre un disparador externo (p. ej. cron-job.org
@@ -69,7 +70,7 @@ quedaron dos problemas abiertos:
 | Catálogo diario | Pool de 255: 162 del base conservadas, 33 habitantes de NF y 60 caras de edificios. | Actualización manual de catálogos preservando `translations`. |
 | Identificadores | IDs oficiales actuales; 108 referencias antiguas en `legacy_id`. | No reinterpretar IDs históricos sin considerar la migración. |
 | Publicación diaria | Carta montada y traducción fan desde `xerman5/oathbot-private`; CDN e inglés como alternativa. | Comprobar la primera ejecución remota. Regenerar el privado si cambian traducciones o catálogo. |
-| Bienvenida | Saludo agrupado cada 30 minutos en el tema Bienvenida; mención con @ o enlace al perfil; reintento si falla el envío; espera de 5 minutos por el captcha de Shieldy. | Saludo de prueba enviado y revisado el 13/12/2026. El 14/12/2026 un alta no se detectó (causa sin explicar) y la siguiente sí se saludó. El cron de GitHub se retrasa horas; disparador externo por decidir. Si se configura un webhook en el bot, deja de funcionar. |
+| Bienvenida | Saludo agrupado cada 30 minutos en el tema Bienvenida; mención con @ o enlace al perfil; reintento si falla el envío; espera de 5 minutos por el captcha de Shieldy. | Saludo de prueba enviado y revisado el 13/12/2026. Primer saludo real el 14/12/2026 (Nes, en su segunda entrada). El cron de GitHub se retrasa horas; disparador externo por decidir. Si se configura un webhook en el bot, deja de funcionar. |
 | Crónicas de más allá de las Tierras Fronterizas | `send_weekly_digestv3.py` lee las fuentes de `digest_sources.json`, clasifica por claves fijas y usa Gemini sin búsqueda web como editor: crónica inicial de la semana y titulares enlazados sin resumen. Sin emojis; tras el texto, un álbum con hasta cuatro fotos (oficiales, Kickstarter, comunidad en Bluesky y BGG) elegidas por Gemini a partir de las miniaturas. La búsqueda de Bluesky aporta las fotos de jugadores que antes daba Reddit. | BGG entra por el RSS de cada juego. Reddit cerró sus RSS el 13/11/2026 (volvería con su API oficial, que requiere solicitud). Instagram no tiene acceso público; Twitch sí, con una aplicación gratuita (pendiente de decidir). Pendiente: API de BGG (solicitud enviada por el usuario) si hace falta más, API de YouTube activa; sección de hotness programada a la espera del token de la API de BGG (`BGG_API_TOKEN`); quizá, un buscador para agentes (Brave, Tavily o Exa) tras revisar sus condiciones. |
 | Descarga local | Auditoría de 240 caras de NF y 60 cartas del Denizen Pack. `restore_nf_images.py` recupera y verifica los 240 PNG de NF. | La recuperación automática de Denizen y la importación de nuevas versiones siguen pendientes. |
 | Integridad | IDs, campos, caras enlazadas y PNG contrastados con fuentes oficiales. | Es una instantánea de la versión consultada; no acredita futuras actualizaciones. |
