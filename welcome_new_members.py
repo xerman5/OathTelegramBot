@@ -255,7 +255,7 @@ def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
     dry_run = "--dry-run" in args
     token = os.environ.get("TELEGRAM_BOT_TOKEN", "")
-    chat_id = os.environ.get("TELEGRAM_CHAT_ID", "")
+    chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()  # un espacio en el secreto impediría reconocer el grupo
     if not token or not chat_id:
         log.error("Faltan TELEGRAM_BOT_TOKEN o TELEGRAM_CHAT_ID")
         return 1
