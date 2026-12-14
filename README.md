@@ -266,6 +266,11 @@ editan sin tocar el código. Cada una pertenece a un grupo:
 - `bgg`: el RSS de cada juego en BoardGameGeek (`/rss/thing/ID`): foros, reseñas,
   partidas, archivos, vídeos, fotos y blogs. El script agrupa las respuestas por
   hilo y las fotos por juego, y descarta los foros de buscar jugadores y compraventa.
+  Con `BGG_API_TOKEN`, los 8 hilos de foro con más mensajes nuevos se leen enteros con
+  `/xmlapi2/thread` (sin citas; primer mensaje y los 39 últimos, 500 caracteres cada
+  uno). Solo siguen los que tienen 6 mensajes o más: son los «debates». Las preguntas
+  sueltas quedan fuera (decisión del usuario: sin contexto ni respuesta no aportan).
+  Reseñas, partidas, archivos, blogs y vídeos de la BGG siguen como siempre.
 - `creator`: creadores y medios en español e inglés (AP, Misut Meeple, Heavy Cardboard,
   Shut Up & Sit Down, Space-Biff!…).
 - `artist`: cuentas que solo aportan fotos al álbum, sin noticias (el Bluesky de Kyle Ferrin).
@@ -282,7 +287,7 @@ compacto. Unas palabras clave fijas del script reparten cada novedad en su secci
 | Buried Giant | Todo lo oficial de Buried Giant y Cole Wehrle (Oath, Arcs, John Company, Pax Pamir, Molly House, Infamous Traffic). |
 | Root · Ahoy · Vast | Leder sobre esos juegos, más dos noticias de Leder como máximo. |
 | Creadores | Creadores que hablan de los juegos anteriores. |
-| En la BGG | Los hilos, reseñas y partidas más interesantes de BoardGameGeek. |
+| En la BGG | Reseñas, partidas y archivos de BoardGameGeek, y los debates del foro con su conclusión debajo del titular («Se comentó el mejor número de jugadores de Arcs» / «Hay opiniones para todo, pero la mayoría prefiere jugar a 3»). Un debate sin conclusión no se publica. |
 | Lo más caliente en la BGG | Con `BGG_API_TOKEN`: top 10 de la hotness con su movimiento semanal (↑, ↓, = o «nuevo»), nuestros juegos del top 50 en negrita, una frase de Gemini (que ve también esos juegos; sin tildes se rechaza) y el enlace «Powered by BGG», obligatorio para las aplicaciones públicas de la API. |
 | También en la mesa | De 4 a 5 enlaces breves a piezas de creadores sobre otros juegos. |
 
@@ -340,14 +345,16 @@ antes del texto y sustituye al álbum:
    usuario): fecha arriba a la izquierda, en dos líneas, y título y resumen en el hueco
    central; un resumen de más de 150 caracteres va con letra menor. Sin la plantilla,
    la cabecera clásica sobre una foto de la semana.
-2. Hasta 9 diapositivas en dos bloques:
+2. Hasta 10 diapositivas en tres bloques:
    - oficiales (3 o 4): Buried Giant, Cole Wehrle, Leder Games y Patrick Leder;
+   - «La BGG opina» (una diapositiva, si hay): hasta dos debates de la BGG con su
+     conclusión, solo de hilos leídos enteros con la API;
    - mundillo (3 a 5): noticias del sector (2 o 3, aunque sean de otros juegos si
      son notables), reseñas, análisis y vídeos de creadores y medios.
 
-   Desde el 14/12/2026 el vídeo no lleva breves de la comunidad (dudas de reglas y
-   debates de la BGG, decisión del usuario): siguen en el mensaje. El código aún
-   sabe montarlos (30 caracteres por segundo) si el guion los trajera.
+   Desde el 14/12/2026 el vídeo no lleva breves de la comunidad (preguntas sueltas
+   de la BGG, decisión del usuario); «La BGG opina» usa su mismo diseño (30
+   caracteres por segundo).
 
    Cada noticia lleva sección, titular y una o dos frases, con sus fotos
    encadenadas con un zoom lento. Los vídeos de YouTube aportan su miniatura

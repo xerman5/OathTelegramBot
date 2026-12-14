@@ -257,7 +257,7 @@ class DigestTests(unittest.TestCase):
     def test_gemini_ids_must_match_their_section(self):
         items = [self.news(self.official, "Oath news", "https://example.test/a"),
                  self.news(self.creator, "Reseña de Container", "https://example.test/b")]
-        featured, mesa, chronicle = digest.validate_selection(items, {
+        featured, mesa, chronicle, _ = digest.validate_selection(items, {
             "cronica": "Semana  <tranquila>",
             "destacadas": [{"id": 0, "titular": "T"}, {"id": 1, "titular": "X"}, {"id": 9, "titular": "Z"}],
             "mesa": [{"id": 0, "etiqueta": "no"}, {"id": 1, "etiqueta": "Análisis de Container de Misut Meeple"}],
@@ -269,7 +269,7 @@ class DigestTests(unittest.TestCase):
             digest.validate_selection(items, {"cronica": "", "destacadas": [{"id": 1, "titular": "X"}], "mesa": []})
         with self.assertRaises(ValueError):
             digest.validate_selection(items, {"cronica": "Semana tranquila en la convencion " * 6, "destacadas": [], "mesa": []})
-        _, _, chronicle = digest.validate_selection(items, {"cronica": "Semana tranquila en la convención " * 6, "destacadas": [], "mesa": []})
+        _, _, chronicle, _ = digest.validate_selection(items, {"cronica": "Semana tranquila en la convención " * 6, "destacadas": [], "mesa": []})
         self.assertTrue(chronicle.startswith("Semana tranquila en la convención"))
 
     def test_gemini_retries_saturation_then_falls_back(self):
@@ -282,7 +282,7 @@ class DigestTests(unittest.TestCase):
             patch.object(digest, "post_json", side_effect=[busy, busy, forbidden, answer]) as post,
             patch.object(digest.time, "sleep") as sleep,
         ):
-            featured, _, chronicle = digest.summarize_with_gemini(items, [], "key")
+            featured, _, chronicle, _ = digest.summarize_with_gemini(items, [], "key")
         self.assertEqual((featured, chronicle), ([(0, "T")], "C"))
         models = [call.args[0].rsplit("/", 1)[-1].split(":")[0] for call in post.call_args_list]
         self.assertEqual(models, ["gemini-3.8-flash", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"])
@@ -557,7 +557,7 @@ class DigestTests(unittest.TestCase):
             patch.object(digest, "datetime", wraps=datetime) as clock,
             patch.object(digest, "load_sources", return_value=(self.official,)),
             patch.object(digest, "fetch_source", return_value=[news]),
-            patch.object(digest, "summarize_with_gemini", return_value=([(0, "Novedades de Oath")], [], "Crónica de la semana.")),
+            patch.object(digest, "summarize_with_gemini", return_value=([(0, "Novedades de Oath")], [], "Crónica de la semana.", {})),
             patch.object(digest, "post_json", side_effect=post) as posted,
             patch.object(digest, "pick_photos", return_value=picked),
             patch.object(digest, "search_bluesky_photos", return_value=[]),
@@ -647,6 +647,57 @@ class DigestTests(unittest.TestCase):
                      (1, "Thread: Oath:: General:: Back to base?", "by ana Is there a reason?"))]
         thread = digest.group_bgg(posts)[0]
         self.assertEqual(thread.posts, ("by ana Is there a reason?", "by bob No reason to go back."))
+
+    def test_bgg_forum_threads_only_stay_as_debates_read_with_the_api(self):
+        xml = b"""<thread id="7" numarticles="3"><articles>
+          <article username="ana"><body>Is 3 the best count? [q="bob"]old quote[/q]</body></article>
+          <article username="bob"><body>&lt;b&gt;Three&lt;/b&gt;, clearly.</body></article>
+          <article username="eva"><body></body></article></articles></thread>"""
+
+        class Response(io.BytesIO):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+        with patch.object(digest.urllib.request, "urlopen", lambda request, timeout: Response(xml)):
+            self.assertEqual(digest.fetch_thread("token", "7"), ["by ana: Is 3 the best count?", "by bob: Three , clearly."])
+        bgg = digest.Source("BGG · Arcs", "bgg", "https://boardgamegeek.com/rss/thing/359871")
+        debate = digest.NewsItem(bgg, "Arcs · General: Best count", "https://boardgamegeek.com/thread/1", self.wednesday, replies=9)
+        question = digest.NewsItem(bgg, "Arcs · Rules: Monday or Tuesday?", "https://boardgamegeek.com/thread/2", self.wednesday, replies=2)
+        review = digest.NewsItem(bgg, "Arcs · Reseña: Great", "https://boardgamegeek.com/thread/3", self.wednesday)
+        threads = {"1": [f"by u{n}: opinión {n}" for n in range(50)], "2": ["by a: ?", "by b: lunes"]}
+        with patch.object(digest, "fetch_thread", side_effect=lambda token, thread: threads[thread]):
+            kept = digest.read_debates([debate, question, review], "token")
+        self.assertEqual([item.link for item in kept], [debate.link, review.link])
+        self.assertTrue(kept[0].debate)
+        self.assertEqual(len(kept[0].posts), digest.DEBATE_POSTS)
+        self.assertEqual((kept[0].posts[0], kept[0].posts[-1]), ("by u0: opinión 0", "by u49: opinión 49"))
+
+    def test_debates_need_a_conclusion_that_goes_under_the_headline(self):
+        bgg = digest.Source("BGG · Arcs", "bgg", "https://boardgamegeek.com/rss/thing/359871")
+        items = [digest.NewsItem(bgg, f"Arcs · General: Tema {n}", f"https://boardgamegeek.com/thread/{n}", self.wednesday,
+                                 posts=("by a: x",), replies=6, debate=True) for n in range(2)]
+        featured, _, _, conclusions = digest.validate_selection(items, {"cronica": "", "mesa": [], "destacadas": [
+            {"id": 0, "titular": "Se comentó el mejor número de jugadores de Arcs",
+             "conclusion": "Hay opiniones para todo, pero la mayoría prefiere jugar a 3."},
+            {"id": 1, "titular": "Una pregunta sin respuesta"}]})
+        self.assertEqual([index for index, _ in featured], [0])
+        message, _ = digest.build_message(items, featured, [], self.sunday, conclusions=conclusions)
+        self.assertIn('Arcs</a>\n<i>Hay opiniones para todo, pero la mayoría prefiere jugar a 3.</i>', message)
+
+    def test_video_bgg_opina_only_takes_debates(self):
+        items, candidates = self.video_material()
+        items[5] = digest.NewsItem(items[5].source, items[5].title, items[5].link, self.wednesday, debate=True, replies=7)
+        response = {"resumen": "Una semana con reseñas.", "oficiales": [self.slide(0), self.slide(1), self.slide(2)],
+                    "mundillo": [], "galeria": [], "bgg_opina": [
+                        {"id": 5, "tema": "Mejor número en Arcs", "conclusion": "La mayoría prefiere jugar a 3."},
+                        {"id": 3, "tema": "No es debate", "conclusion": "Nada."}]}
+        with patch.object(digest, "categorize", side_effect=lambda source, title: "mesa" if "another" in title else "bgs"):
+            script = digest.validate_video_script(items, candidates, set(range(5)), response, self.wednesday)
+        opina = [slide for slide in script["noticias"] if slide["seccion"] == "La BGG opina"]
+        self.assertEqual([brief["tema"] for brief in opina[0]["breves"]], ["Mejor número en Arcs"])
 
     def video_material(self):
         items = [digest.NewsItem(self.official, f"Noticia {n}", f"https://example.test/{n}", self.wednesday) for n in range(4)]

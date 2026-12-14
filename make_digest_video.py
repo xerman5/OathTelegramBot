@@ -79,6 +79,15 @@ SCRIPT_SCHEMA = {
     "properties": {
         "resumen": {"type": "string", "description": "1 frase, máximo 150 caracteres"},
         "oficiales": {"type": "array", "maxItems": 4, "items": NEWS_SLIDE},
+        "bgg_opina": {"type": "array", "maxItems": 2, "items": {
+            "type": "object",
+            "properties": {
+                "id": {"type": "integer", "description": "Índice del hilo con debate en el material"},
+                "tema": {"type": "string", "description": "Qué se debatió, máximo 40 caracteres"},
+                "conclusion": {"type": "string", "description": "1 frase, máximo 120 caracteres"},
+            },
+            "required": ["id", "tema", "conclusion"],
+        }},
         "mundillo": {"type": "array", "maxItems": 5, "items": NEWS_SLIDE},
         "galeria": {"type": "array", "items": {"type": "integer"}, "maxItems": GALLERY_MAX},
     },
