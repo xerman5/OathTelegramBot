@@ -199,7 +199,8 @@ Para ajustarlo edita `.github/workflows/daily_card.yml`:
 ```
 
 **Crónicas de más allá de las Tierras Fronterizas** se ejecuta los **miércoles a las
-08:41 UTC** (09:41 en invierno y 10:41 en verano en España peninsular).
+04:07 UTC** (05:07 en invierno y 06:07 en verano en España peninsular): de madrugada,
+cuando GitHub retrasa menos las ejecuciones programadas.
 La **bienvenida** se ejecuta cada 30 minutos: lee las altas pendientes y envía
 un único saludo con todas al tema Bienvenida (el General del grupo renombrado), con singular o
 plural según cuántas sean. Los juegos nombrados enlazan a su tema si figuran en

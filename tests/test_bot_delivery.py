@@ -116,8 +116,8 @@ class DigestTests(unittest.TestCase):
         extra = patch.object(digest, "EXTRA_FILE", Path("/nonexistent/digest_extra.json"))
         extra.start()
         self.addCleanup(extra.stop)
-        self.wednesday = datetime(2026, 12, 9, 8, 41, tzinfo=timezone.utc)
-        self.sunday = datetime(2026, 12, 16, 8, 41, tzinfo=timezone.utc)  # Miércoles siguiente
+        self.wednesday = datetime(2026, 12, 9, 4, 7, tzinfo=timezone.utc)
+        self.sunday = datetime(2026, 12, 16, 4, 7, tzinfo=timezone.utc)  # Miércoles siguiente
         self.official = digest.Source("Blog de Buried Giant", "official", "https://example.test/feed")
         self.creator = digest.Source("Misut Meeple", "creator", "https://example.test/misut", lang="es")
         self.leder = digest.Source("Blog de Leder Games", "leder", "https://example.test/leder")
@@ -348,7 +348,7 @@ class DigestTests(unittest.TestCase):
             found = digest.search_bluesky_photos(self.wednesday, self.sunday, {"colewehrle.bsky.social"})
         self.assertEqual([item.photos[0].credit for item in found], ["@bob en Bluesky", "@ana en Bluesky"])
         self.assertEqual(found[0].link, "https://bsky.app/profile/did:plc:x/post/2")
-        self.assertTrue(requested[0].startswith("https://api.bsky.app/") and "since=2026-12-09T08%3A41%3A00Z" in requested[0])
+        self.assertTrue(requested[0].startswith("https://api.bsky.app/") and "since=2026-12-09T04%3A07%3A00Z" in requested[0])
 
     def test_bgg_photos_keep_their_slots_and_videos_get_thumbnails(self):
         community = digest.Source("Bluesky", "community")

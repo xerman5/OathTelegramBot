@@ -9,7 +9,7 @@ Actualizarlo cuando cambien el alcance, los datos o las decisiones del usuario.
 El proyecto mantiene el catálogo público de Oath, dos publicaciones en Telegram y
 un saludo a quien entra en el grupo.
 La carta diaria sale de New Foundations. Crónicas de más allá de las Tierras Fronterizas se
-publica los miércoles a las 08:41 UTC: Buried Giant primero, Root, Ahoy y
+publica los miércoles a las 04:07 UTC (05:07 en España en invierno): Buried Giant primero, Root, Ahoy y
 Vast en el radar, creadores, la BGG, una selección de otros juegos y, tras el
 texto, un álbum con las fotos de la semana. El 12/12/2026 se publicó la primera
 edición real y se probó el álbum en el grupo con `--test-send` (texto y 4 fotos,
