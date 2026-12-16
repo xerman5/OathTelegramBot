@@ -1,0 +1,11 @@
+{
+  "_comentario": "Noticias puntuales del propio grupo para una sola edición (fecha del miércoles en «edicion»). Salen las primeras: en la crónica, en el mensaje (sin enlace) y en el vídeo, ilustradas con la imagen del juego de la BGG («bgg»). Pasada la fecha, se ignoran.",
+  "noticias": [
+    {
+      "edicion": "2026-12-16",
+      "titular": "¡Oath: New Foundations llega a España!",
+      "texto": "Ya están llegando los correos de envío a través de DHL.",
+      "bgg": "420719"
+    }
+  ]
+}

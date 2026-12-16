@@ -112,6 +112,10 @@ class DailyCardTests(unittest.TestCase):
 
 class DigestTests(unittest.TestCase):
     def setUp(self):
+        # Las noticias puntuales reales no deben colarse en las pruebas.
+        extra = patch.object(digest, "EXTRA_FILE", Path("/nonexistent/digest_extra.json"))
+        extra.start()
+        self.addCleanup(extra.stop)
         self.wednesday = datetime(2026, 12, 9, 8, 41, tzinfo=timezone.utc)
         self.sunday = datetime(2026, 12, 16, 8, 41, tzinfo=timezone.utc)  # Miércoles siguiente
         self.official = digest.Source("Blog de Buried Giant", "official", "https://example.test/feed")
@@ -529,6 +533,27 @@ class DigestTests(unittest.TestCase):
         self.assertIn("• <a href=\"https://www.youtube.com/watch?v=1\">Partida a Oath</a> <i>(Heavy Cardboard)</i>", message)
         self.assertTrue(message.endswith('<b>También en la mesa</b>\n<a href="https://example.test/c">Análisis de Container de Misut Meeple</a>'))
         self.assertEqual([p["section"] for p in published], ["bgs", "radar", "radar", "creator", "mesa"])
+
+    def test_group_extras_only_in_their_edition_and_first(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "extra.json"
+            path.write_text(json.dumps({"noticias": [
+                {"edicion": "2026-12-16", "titular": "¡Llega a España!", "texto": "Envíos por DHL.", "bgg": "420719"},
+            ]}), encoding="utf-8")
+            extras = digest.load_extras(self.sunday, path)
+            self.assertEqual(len(extras), 1)
+            self.assertEqual(digest.load_extras(self.sunday + timedelta(days=7), path), [])
+        items = [self.news(self.official, "Nuevo blog", "https://example.test/a")]
+        message, published = digest.build_message(items, [(0, "Blog nuevo")], [], self.sunday,
+                                                   chronicle="Crónica.", extras=extras)
+        self.assertLess(message.index("Desde el grupo"), message.index("Buried Giant</b>"))
+        self.assertIn("<b>¡Llega a España!</b> Envíos por DHL.", message)
+        self.assertEqual([p["section"] for p in published], ["grupo", "bgs"])
+        script = {"noticias": [{"tipo": "noticia"}] * 10, "fotos": [{"url": "x"}]}
+        digest.add_extra_slides(script, extras, {"420719": "https://cf.geekdo-images.com/nf.jpg"})
+        self.assertEqual(len(script["noticias"]), 10)
+        self.assertEqual(script["noticias"][0]["seccion"], "Desde el grupo")
+        self.assertEqual(script["fotos"][script["noticias"][0]["fotos"][0]]["url"], "https://cf.geekdo-images.com/nf.jpg")
 
     def test_message_without_main_news_and_length_limit(self):
         message, published = digest.build_message([], [], [], self.sunday)
