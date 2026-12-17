@@ -434,6 +434,69 @@ class DigestTests(unittest.TestCase):
         self.assertIn("Edición del miércoles<br>9 de diciembre de 2026", markup)
         self.assertIn("portada_cronicas.jpg", markup)
 
+    def test_video_logos_come_from_the_source_and_the_named_game(self):
+        bgg_oath = digest.Source("BGG · Oath", "bgg", "https://boardgamegeek.com/rss/thing/291572")
+        items = [self.news(self.official, "Blog post", "https://o.test/1"),
+                 self.news(self.leder, "Update", "https://l.test/2"),
+                 self.news(bgg_oath, "Thread", "https://b.test/3"),
+                 self.news(self.creator, "Reseña", "https://c.test/4")]
+        script = {"noticias": [
+            {"tipo": "noticia", "titular": "Arcs y Oath en tiendas", "texto": "Llega New Foundations.",
+             "enlace": "https://o.test/1"},
+            {"tipo": "noticia", "titular": "Novedades", "texto": "Reimpresión de Root.", "enlace": "https://l.test/2"},
+            {"tipo": "noticia", "titular": "Dudas", "texto": "Sobre el exilio.", "enlace": "https://b.test/3"},
+            {"tipo": "noticia", "titular": "Una reseña", "texto": "Un juego vast.", "enlace": "https://c.test/4"},
+            {"tipo": "breves", "seccion": "La BGG opina", "titular": "Foros", "breves": []},
+        ]}
+        digest.add_logos(script, items)
+        self.assertEqual([slide["logos"] for slide in script["noticias"]],
+                         [["buried_giant", "arcs"], ["leder", "root"], ["bgg", "oath"], [], ["bgg"]])
+
+    def test_video_slides_show_their_logos(self):
+        import make_digest_video as video
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "leder.png").write_bytes(b"")
+            (Path(folder) / "oath.jpg").write_bytes(b"")
+            with patch.object(video, "LOGOS", Path(folder)):
+                markup = video.story_html("Leder Games", "Titular", "Texto", 1, 3, True, None,
+                                          ["leder", "oath", "nada"])
+        self.assertIn("/leder.png", markup)
+        self.assertIn("/oath.jpg", markup)
+        self.assertIn("mix-blend-mode:multiply", markup)  # el de Leder se funde con el pergamino
+        self.assertIn("box-shadow", markup)  # la ilustración de Oath va enmarcada
+        self.assertNotIn("nada", markup)
+        self.assertNotIn("<img", video.story_html("S", "T", "X", 1, 3, False, None))
+
+    def test_video_music_plays_the_midi_theme_in_whole_bars(self):
+        import digest_music as music
+        notes, seconds = music.read_midi(music.MIDI_FILE)
+        self.assertEqual(len(notes), 740)
+        self.assertAlmostEqual(seconds, 16 * 4 * 60 / (60_000_000 / 508_474), places=2)  # 16 compases a 118 ppm
+        self.assertEqual({note.channel for note in notes}, {9, 1, 2, 3, 4})
+
+    def test_video_music_folds_the_fluidsynth_tail_into_an_exact_loop(self):
+        import wave
+        from array import array
+        import digest_music as music
+        loop = int(music.read_midi(music.MIDI_FILE)[1] * music.FLUID_RATE) * 2
+
+        def fake_fluidsynth(command, **kwargs):
+            with wave.open(command[command.index("-F") + 1], "wb") as output:
+                output.setnchannels(2)
+                output.setsampwidth(2)
+                output.setframerate(music.FLUID_RATE)
+                output.writeframes(array("h", [100] * (loop + 2000)).tobytes())
+
+        with tempfile.TemporaryDirectory() as folder, \
+                patch.object(music.shutil, "which", return_value="/bin/fluidsynth"), \
+                patch.object(music, "find_soundfont", return_value="/sf/gm.sf2"), \
+                patch.object(music.subprocess, "run", side_effect=fake_fluidsynth):
+            target = music.make_music(Path(folder))
+            with wave.open(str(target), "rb") as result:
+                self.assertEqual(result.getnframes() * 2, loop)
+                samples = array("h", result.readframes(result.getnframes()))
+        self.assertEqual((samples[0], samples[1999], samples[2000]), (200, 200, 100))
+
     def test_photo_candidates_are_ordered_and_not_repeated(self):
         artist = digest.Source("Bluesky de Kyle Ferrin", "artist", kind="bluesky", actor="kyle")
         bgg_arcs = digest.Source("BGG · Arcs", "bgg", "https://boardgamegeek.com/rss/thing/359871")

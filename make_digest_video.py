@@ -3,18 +3,19 @@
 Lee el guion de una edición en JSON y monta un MP4 vertical 4:5:
 
 1. Cabecera: título, fecha y un resumen breve de la semana.
-2. Hasta 10 diapositivas: noticias (titular, texto breve y, si las hay, fotos
-   animadas) y breves de la comunidad agrupados de dos en dos o de tres en tres.
-3. Galería final: fotos con zoom y desplazamiento (efecto Ken Burns), tantas
-   como quepan para que el vídeo no pase de unos dos minutos.
+2. Hasta 10 diapositivas: noticias (titular, texto breve, logos de la fuente y
+   del juego y, si las hay, fotos) y breves de la comunidad agrupados de dos en
+   dos o de tres en tres.
+3. Galería final: tantas fotos como quepan para que el vídeo no pase de unos
+   dos minutos.
 
 Gemini responde con la forma de SCRIPT_SCHEMA; send_weekly_digestv3 la valida y
 la convierte en el guion que lee este módulo, que también puede escribirse a mano
 para probar el diseño. Chrome sin ventana dibuja los rótulos en HTML
-(tipografía y tildes sin depender de freetype) y ffmpeg anima las fotos y
-encadena las escenas con fundidos. El movimiento usa perspective (fracciones de
-píxel) para que sea suave. La música la sintetiza digest_music.py; SIN_MUSICA=1
-la quita.
+(tipografía y tildes sin depender de freetype) y ffmpeg encadena las escenas
+con fundidos. Las fotos van quietas: sin movimiento de cámara el vídeo se
+comprime mucho mejor (unos 5 MB en vez de 25). La música la sintetiza
+digest_music.py; SIN_MUSICA=1 la quita.
 
 Uso: python3 make_digest_video.py guion.json salida.mp4
 Requiere ffmpeg y Chrome o Chromium (CHROME_BIN si no está en su sitio).
@@ -37,7 +38,8 @@ from pathlib import Path
 
 from digest_music import make_music
 
-WIDTH, HEIGHT, FPS = 1080, 1350, 30
+WIDTH, HEIGHT = 1080, 1350
+FPS = 24  # los fundidos son lo que más ocupa: con menos fotogramas por fundido, menos megas
 PHOTO_HEIGHT = 700  # franja superior de las noticias con imagen
 READING_SPEED = 19  # caracteres por segundo, cómodo para leer en el móvil
 BRIEF_READING_SPEED = 30  # los breves son frases sueltas y se leen más deprisa
@@ -45,15 +47,24 @@ GALLERY_SECONDS = 2.8
 ASSETS = Path(__file__).resolve().parent / "assets"
 BGG_LOGO = ASSETS / "powered_by_bgg.png"
 COVER_TEMPLATE = ASSETS / "portada_cronicas.jpg"  # pergamino con mapa; sin él, la portada clásica
+# Logos de editoriales, BGG y juegos (nombre.png o nombre.jpg). Son marcas ajenas: viven en el
+# repositorio privado, que Actions descarga en PRIVATE_ASSETS_DIR. Sin ellos, el vídeo sale sin logos.
+LOGOS = Path(os.environ.get("PRIVATE_ASSETS_DIR", "private")) / "logos"
+LOGO_ART = {"oath", "arcs", "vast"}  # ilustraciones de caja: van enmarcadas, no sobre el pergamino
 HOTNESS_SECONDS = 8.0  # diapositiva del top de la BGG
 GALLERY_TITLE_SECONDS = 2.5  # rótulo «Galería de la semana»: tiempo para leerlo
 GALLERY_MIN, GALLERY_MAX = 8, 16  # fotos de la galería
 TARGET_SECONDS = 120  # la galería se acorta (hasta GALLERY_MIN) para no pasar de aquí
-PHOTO_FADE = 0.5    # fundido entre fotos de una misma noticia
+PHOTO_FADE = 0.4    # fundido entre fotos de una misma noticia
+GALLERY_FADE = 0.3  # fundido entre fotos de la galería
 MIN_PHOTO_SECONDS = 3.0
 PAPER = "#f1e8d6"
 CHROME_TIMEOUT, CHROME_ATTEMPTS = 60, 2
 FFMPEG_TIMEOUT = 600
+# Compresión final: imágenes quietas con fundidos, así que se puede apretar sin que se note.
+# Si aun así pasa de VIDEO_TARGET_BYTES (unos 5 MB), se vuelve a comprimir con el CRF siguiente.
+VIDEO_CRFS, VIDEO_PRESET, AUDIO_BITRATE = (29, 32, 35), "slow", "64k"
+VIDEO_TARGET_BYTES = 5 * 1_048_576
 USER_AGENT = "OathTelegramBot/1.0 (+https://github.com/xerman5/OathTelegramBot)"
 CHROME_CANDIDATES = (
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
@@ -121,26 +132,14 @@ body {{ font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "P052", "
 .brief .body {{ font-size: 40px; line-height: 1.36; }}
 """
 
-# Movimientos de cámara (zoom, posición horizontal y vertical del encuadre,
-# de 0 a 1) en función del avance p, alternados para que no se repitan.
-MOTIONS = (
-    ("1+{a}*{p}", "0.5", "0.5"),          # acercar
-    ("1+{a}*(1-{p})", "0.5", "0.5"),      # alejar
-    ("1+{a}", "{p}", "0.5"),              # izquierda a derecha
-    ("1+{a}", "1-{p}", "{p}"),            # diagonal
-)
-
-
 @dataclass
 class Scene:
-    """Una escena: rótulo encima y, si hay foto, una franja animada debajo."""
+    """Una escena: rótulo encima y, si hay fotos, una franja debajo que pasa de una a otra."""
     seconds: float
     overlay_html: str
     photos: tuple[Path, ...] = ()
     box_height: int = HEIGHT      # alto de la franja de la foto, desde arriba
-    motion: int = 0
-    zoom: float = 0.10
-    fade: float = 0.6             # fundido con la escena anterior
+    fade: float = 0.5             # fundido con la escena anterior
 
 
 def find_chrome() -> str:
@@ -161,6 +160,31 @@ def background(photo: Path | None, strong: bool = False) -> str:
     return (f"<div class='paper'></div><div class='bg{' strong' if strong else ''}' "
             f"style=\"background-image:url('{photo.as_uri()}')\"></div>"
             "<div class='paper' style='opacity:.45'></div>")
+
+
+def logo_file(name: str) -> Path | None:
+    for suffix in (".png", ".jpg"):
+        path = LOGOS / f"{name}{suffix}"
+        if path.exists():
+            return path.resolve()
+    return None
+
+
+def logos_html(names: list[str], height: int = 120) -> str:
+    """Logos al pie de la diapositiva, centrados; los de fondo blanco se funden con el pergamino
+    y las ilustraciones van enmarcadas."""
+    tags = []
+    for name in names:
+        path = logo_file(name)
+        if not path:
+            continue
+        style = (f"height:{height}px; border-radius:8px; box-shadow:0 4px 14px rgba(42,34,22,.35)"
+                 if name in LOGO_ART else f"max-height:{height}px; max-width:{height * 3}px; mix-blend-mode:multiply")
+        tags.append(f"<img src='{path.as_uri()}' style='{style}'>")
+    if not tags:
+        return ""
+    return (f"<div style='position:absolute; left:0; right:0; bottom:70px; display:flex; gap:60px; "
+            f"justify-content:center; align-items:center'>{''.join(tags)}</div>")
 
 
 def cover_html(title: str, label: str, summary: str, photo: Path | None) -> str:
@@ -196,26 +220,27 @@ def template_cover_html(title: str, label: str, summary: str) -> str:
 
 
 def story_html(section: str, headline: str, text: str, number: int, total: int, with_photo: bool,
-               photo: Path | None) -> str:
-    kicker = f"{number}/{total} · {html.escape(section)}"
-    content = (f"<div class='kicker'>{kicker}</div><div class='headline' style='margin:22px 0 26px'>"
-               f"{html.escape(headline)}</div><div class='body'>{html.escape(text)}</div>")
+               photo: Path | None, logos: list[str] = ()) -> str:
+    kicker = f"<div class='kicker'>{number}/{total} · {html.escape(section)}</div>"
+    words = (f"<div class='headline' style='margin:22px 0 26px'>"
+             f"{html.escape(headline)}</div><div class='body'>{html.escape(text)}</div>")
+    badges = logos_html(list(logos))
     if not with_photo:
         # Sin foto: texto más grande y centrado sobre una foto desenfocada.
-        return page(f"{background(photo, strong=True)}<div class='card solo'>{content}</div>")
+        return page(f"{background(photo, strong=True)}<div class='card solo'>{kicker}{words}</div>{badges}")
     # Franja de la foto transparente arriba; panel de texto opaco abajo.
     return page(f"""
 <div style='position:absolute; left:0; right:0; top:{PHOTO_HEIGHT - 90}px; bottom:0;
             background:linear-gradient(to bottom, rgba(241,232,214,0), {PAPER} 90px)'></div>
-<div style='position:absolute; left:84px; right:84px; top:{PHOTO_HEIGHT - 10}px'>{content}</div>""")
+<div style='position:absolute; left:84px; right:84px; top:{PHOTO_HEIGHT - 10}px'>{kicker}{words}</div>{badges}""")
 
 
 def briefs_html(section: str, headline: str, briefs: list[dict], number: int, total: int,
-                photo: Path | None) -> str:
+                photo: Path | None, logos: list[str] = ()) -> str:
     """Varios breves de la comunidad en una tarjeta: tema en versalitas y una frase."""
     items = "".join(f"<div class='brief'><div class='topic'>{html.escape(brief['tema'])}</div>"
                     f"<div class='body'>{html.escape(brief['texto'])}</div></div>" for brief in briefs)
-    return page(f"""{background(photo, strong=True)}
+    return page(f"""{background(photo, strong=True)}{logos_html(list(logos))}
 <div class='card'>
   <div class='kicker'>{number}/{total} · {html.escape(section)}</div>
   <div class='headline' style='margin:22px 0 4px'>{html.escape(headline)}</div>
@@ -338,26 +363,9 @@ def png_complete(path: Path) -> bool:
         return False
 
 
-def camera(motion: int, zoom: float, frames: int) -> str:
-    """Encuadre animado con perspective, que interpola por fracciones de píxel.
-
-    zoompan redondea el encuadre a píxeles enteros y, en movimientos lentos,
-    la imagen avanza a saltos; aquí cada fotograma desplaza las cuatro esquinas
-    de forma continua.
-    """
-    progress = f"(in/{frames})"
-    z, fx, fy = (part.format(a=zoom, p=progress) for part in MOTIONS[motion % len(MOTIONS)])
-    width, height = f"(W/({z}))", f"(H/({z}))"
-    left, top = f"((W-{width})*({fx}))", f"((H-{height})*({fy}))"
-    right, bottom = f"({left}+{width})", f"({top}+{height})"
-    corners = (left, top, right, top, left, bottom, right, bottom)
-    names = ("x0", "y0", "x1", "y1", "x2", "y2", "x3", "y3")
-    return "perspective=" + ":".join(f"{n}='{c}'" for n, c in zip(names, corners)) + ":interpolation=cubic:eval=frame"
-
-
 def compose_still(photo: Path, box: int, target: Path) -> None:
-    """Foto entera sobre su versión desenfocada, al doble de tamaño para animarla con nitidez."""
-    width, height = WIDTH * 2, box * 2
+    """Foto entera sobre su versión desenfocada, al tamaño exacto de la franja."""
+    width, height = WIDTH, box
     subprocess.run(
         ["ffmpeg", "-y", "-loglevel", "error", "-i", str(photo), "-filter_complex",
          f"[0:v]split[a][b];"
@@ -383,8 +391,7 @@ def render_scene(scene: Scene, overlay: Path, target: Path) -> None:
             still = target.with_name(f"{target.stem}_{number}.png")
             compose_still(photo, box, still)
             inputs += ["-loop", "1", "-framerate", str(FPS), "-t", f"{segment:.3f}", "-i", str(still)]
-            parts.append(f"[{number}:v]{camera(scene.motion + number, scene.zoom, round(segment * FPS))},"
-                         f"scale={WIDTH}:{box},setsar=1,format=yuv420p[p{number}]")
+            parts.append(f"[{number}:v]setsar=1,format=yuv420p[p{number}]")
             if number:
                 offset += segment - PHOTO_FADE
                 parts.append(f"{last}[p{number}]xfade=transition=fade:duration={PHOTO_FADE}:offset={offset:.3f}[q{number}]")
@@ -392,11 +399,12 @@ def render_scene(scene: Scene, overlay: Path, target: Path) -> None:
         inputs += ["-loop", "1", "-framerate", str(FPS), "-i", str(overlay)]
         graph = ";".join(parts) + (
             f";{last}pad={WIDTH}:{HEIGHT}:0:0:color=0x{PAPER[1:]}[kb];"
-            f"[{count}:v]format=rgba,fade=in:st=0.3:d=0.5:alpha=1[ov];"
+            f"[{count}:v]format=rgba,fade=in:st=0.2:d=0.4:alpha=1[ov];"
             f"[kb][ov]overlay=0:0:eof_action=repeat,format=yuv420p[v]")
     subprocess.run(
         ["ffmpeg", "-y", "-loglevel", "error", *inputs, "-filter_complex", graph, "-map", "[v]",
-         "-frames:v", str(frames), "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", str(target)],
+         "-frames:v", str(frames), "-c:v", "libx264", "-preset", "veryfast", "-crf", "16",
+         "-tune", "stillimage", str(target)],
         check=True, timeout=FFMPEG_TIMEOUT)
 
 
@@ -426,12 +434,15 @@ def join_scenes(clips: list[Path], scenes: list[Scene], target: Path, music: Pat
     else:
         inputs += ["-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo"]
         audio = f"{len(clips)}:a"
-    subprocess.run(
-        ["ffmpeg", "-y", "-loglevel", "error", *inputs, "-filter_complex", ";".join(chain), "-map", last,
-         "-map", audio, "-t", f"{total:.3f}", "-c:v", "libx264", "-preset", "medium",
-         "-crf", "22", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k",
-         "-movflags", "+faststart", str(target)],
-        check=True, timeout=FFMPEG_TIMEOUT)
+    for crf in VIDEO_CRFS:
+        subprocess.run(
+            ["ffmpeg", "-y", "-loglevel", "error", *inputs, "-filter_complex", ";".join(chain), "-map", last,
+             "-map", audio, "-t", f"{total:.3f}", "-c:v", "libx264", "-preset", VIDEO_PRESET, "-tune", "stillimage",
+             "-crf", str(crf), "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", AUDIO_BITRATE,
+             "-movflags", "+faststart", str(target)],
+            check=True, timeout=FFMPEG_TIMEOUT)
+        if target.stat().st_size <= VIDEO_TARGET_BYTES:
+            break
     return total
 
 
@@ -450,27 +461,27 @@ def build_scenes(script: dict, files: dict[str, Path | None]) -> tuple[list[Scen
         echo = echoes[(number - 1) % len(echoes)]
         if slide.get("tipo") == "breves":
             scenes.append(Scene(seconds, briefs_html(slide["seccion"], slide["titular"], slide["breves"], number,
-                                                     len(slides), echo)))
+                                                     len(slides), echo, slide.get("logos", []))))
             continue
         # Cada foto necesita unos segundos en pantalla para lucir.
         room = max(1, int((seconds - PHOTO_FADE) // (MIN_PHOTO_SECONDS - PHOTO_FADE)))
         shots = tuple(files[photos[i]["url"]] for i in slide["fotos"] if i in usable)[:room]
         scenes.append(Scene(seconds, story_html(slide["seccion"], slide["titular"], slide["texto"], number,
-                                                len(slides), bool(shots), echo),
-                            shots, box_height=PHOTO_HEIGHT, motion=number, zoom=0.08))
+                                                len(slides), bool(shots), echo, slide.get("logos", [])),
+                            shots, box_height=PHOTO_HEIGHT))
     if script.get("hotness"):
         scenes.append(Scene(HOTNESS_SECONDS, hotness_html(script["hotness"], echoes[len(slides) % len(echoes)])))
     closing = Scene(2.5, closing_html(script["titulo"], backdrop))
     # La galería ocupa el tiempo que queda hasta TARGET_SECONDS, entre GALLERY_MIN y GALLERY_MAX fotos.
     used = sum(scene.seconds - scene.fade for scene in scenes[1:]) + scenes[0].seconds + closing.seconds
-    room = int((TARGET_SECONDS - used - GALLERY_TITLE_SECONDS) // (GALLERY_SECONDS - 0.35))
+    room = int((TARGET_SECONDS - used - GALLERY_TITLE_SECONDS) // (GALLERY_SECONDS - GALLERY_FADE))
     gallery = gallery[:max(GALLERY_MIN, min(GALLERY_MAX, room))]
     if gallery:
         gallery_scene = len(scenes)
         scenes.append(Scene(GALLERY_TITLE_SECONDS, gallery_title_html(files[photos[gallery[0]]["url"]])))
-        for turn, index in enumerate(gallery):
+        for index in gallery:
             scenes.append(Scene(GALLERY_SECONDS, gallery_overlay_html(photos[index]["credito"]),
-                                (files[photos[index]["url"]],), motion=turn, zoom=0.16, fade=0.35))
+                                (files[photos[index]["url"]],), fade=GALLERY_FADE))
     scenes.append(closing)
     return scenes, (gallery_scene if gallery else None)
 

@@ -71,6 +71,15 @@ TIER_A = re.compile(
 )
 RADAR_GAMES = re.compile(r"\b(?:Root|Ahoy|Vast)\b")
 TIER_B = re.compile(rf"{RADAR_GAMES.pattern}|(?i:\b(?:leder games|patrick leder)\b)")
+# Logos del vídeo (assets/logos): el de la fuente y el del juego del que habla la noticia.
+SOURCE_LOGOS = {"official": "buried_giant", "leder": "leder", "bgg": "bgg"}
+GAME_LOGOS = (
+    ("oath", re.compile(r"\bOath\b|(?i:\bnew foundations\b)")),
+    ("arcs", re.compile(r"\bArcs\b|(?i:\b(?:blighted reach|beyond the reach)\b)")),
+    ("root", re.compile(r"\bRoot\b")),
+    ("ahoy", re.compile(r"\bAhoy\b")),
+    ("vast", re.compile(r"\bVast\b")),
+)
 
 # Categorías: bgs (A), radar (B), leder (C), creator (creadores sobre A o B),
 # bgg (comunidad de BoardGameGeek sobre A o B) y mesa (creadores sobre otros juegos).
@@ -1277,6 +1286,32 @@ def add_extra_slides(script: dict, extras: list[dict], images: dict[str, str]) -
     script["noticias"] = slides + script["noticias"][:room]
 
 
+def game_logo(*texts: str) -> str:
+    """El juego que se nombra antes: primero en el texto de la diapositiva y luego en la fuente."""
+    for text in texts:
+        found = [(match.start(), name) for name, pattern in GAME_LOGOS if (match := pattern.search(text))]
+        if found:
+            return min(found)[1]
+    return ""
+
+
+def add_logos(script: dict, items: list[NewsItem]) -> None:
+    """Cada diapositiva lleva el logo de su fuente (Buried Giant, Leder, BGG) y el de su juego.
+
+    Lo decide el código, no Gemini: depende de la fuente de la novedad y de los juegos nombrados.
+    """
+    by_link = {item.link: item for item in items}
+    for slide in script["noticias"]:
+        if slide.get("tipo") == "breves":
+            slide["logos"] = ["bgg"] if slide.get("seccion") == "La BGG opina" else []
+            continue
+        item = by_link.get(slide.get("enlace", ""))
+        logos = [SOURCE_LOGOS[item.source.group]] if item and item.source.group in SOURCE_LOGOS else []
+        game = game_logo(f"{slide['titular']} {slide['texto']}",
+                         f"{item.title} {item.source.name}" if item else "")
+        slide["logos"] = logos + ([game] if game else [])
+
+
 def make_edition_video(api_key: str, items: list[NewsItem], candidates: list[tuple[NewsItem, Photo]],
                        cutoff: datetime, output: Path, hotness: dict | None = None,
                        extras: list[dict] | None = None, extra_images: dict[str, str] | None = None) -> dict | None:
@@ -1290,6 +1325,7 @@ def make_edition_video(api_key: str, items: list[NewsItem], candidates: list[tup
             add_game_images(script, items, bgg_games(load_sources()), bgg_token)
         if extras:
             add_extra_slides(script, extras, extra_images or {})
+        add_logos(script, items)
         if hotness:
             script["hotness"] = hotness
         script["duracion"] = render_video(script, output)

@@ -1,60 +1,42 @@
-"""Música sintética para el vídeo del boletín, solo con la biblioteca estándar.
+"""Música del vídeo del boletín.
 
-Parte del jingle «boardgame news» que eligió el usuario (124 pulsaciones,
-do mayor, C-Am-F-G): bajo sintético sincopado, acordes cortos de sierra a
-contratiempo, melodía de caja de música y batería pop (bombo en 1 y 3, caja y
-palmada en 2 y 4, charles en corcheas). El original dura 4 compases; aquí se
-alarga a 16 con variaciones para que el bucle no canse:
+Toca la sintonía MIDI que eligió el usuario (assets/sintonia_cronicas.mid,
+«boardgame news upbeat lofi»: 16 compases a 118 pulsaciones, unos 32 s). Si hay
+FluidSynth y un soundfont General MIDI (en Actions, los paquetes fluidsynth y
+fluid-soundfont-gm), suena con instrumentos grabados, como en un reproductor de
+MIDI. Si no, con instrumentos sintéticos de tabla de onda según el programa
+General MIDI de cada pista: batería (canal 10), bajo, piano eléctrico, solo de
+sierra y caja de música.
 
-- A (compases 1-4): la melodía original;
-- A' (5-8): una respuesta más aguda;
-- puente (9-12): sin melodía, arpegio de caja de música;
-- A (13-16): la melodía original, con redoble al final para volver a empezar.
-
-Genera un bucle WAV mono que ffmpeg repite durante todo el vídeo (sin capas
-extra en la galería: el usuario prefirió el mismo ritmo de principio a fin).
-Se sintetiza con tablas de onda, así que cada bucle se calcula en pocos segundos.
+Genera un bucle WAV mono que ffmpeg repite durante todo el vídeo: las colas de
+las últimas notas se suman al principio para que el empalme no se note.
+Cada bucle se calcula en pocos segundos.
 """
 
 from __future__ import annotations
 
 import math
+import os
 import random
+import shutil
+import struct
+import subprocess
 import wave
 from array import array
+from dataclasses import dataclass
 from pathlib import Path
 
 RATE = 22050
-TEMPO = 124
-BEAT = 60 / TEMPO
-BAR = 4 * BEAT
 TABLE_SIZE = 4096
-
-# Un acorde por compás: raíz del bajo y notas de los acordes cortos.
-CHORDS = (
-    (36, (60, 64, 67)),  # C
-    (33, (57, 60, 64)),  # Am
-    (41, (53, 57, 60)),  # F
-    (43, (55, 59, 62)),  # G
+MIDI_FILE = Path(__file__).resolve().parent / "assets" / "sintonia_cronicas.mid"
+TAIL = 1.0  # segundos de cola que se pliegan al principio del bucle
+SOUNDFONTS = (
+    "/usr/share/sounds/sf2/FluidR3_GM.sf2",  # fluid-soundfont-gm (Ubuntu, Actions)
+    "/opt/homebrew/share/soundfonts/default.sf2",
+    "/usr/local/share/soundfonts/default.sf2",
 )
-SECTIONS = ("A", "B", "puente", "A")
-STABS = (0, 1.5, 2.5, 3.5)  # pulsos de los acordes cortos
-# Bajo por compás: (pulso, duración en pulsos, salto en semitonos, intensidad).
-BASS_LINE = ((0, 0.75, 0, 1.0), (1.5, 0.5, 0, 1.0), (2, 0.75, 0, 1.0), (3, 0.35, 12, 0.77), (3.5, 0.4, 0, 1.0))
-# Melodías, compás a compás: (pulso, duración en pulsos, nota).
-MELODY_A = (
-    ((0, 0.45, 76), (0.75, 0.35, 79), (1.5, 0.55, 84), (2.5, 0.35, 83), (3, 0.65, 79)),
-    ((0, 0.35, 76), (0.5, 0.35, 79), (1, 0.5, 81), (2, 0.35, 79), (2.5, 0.75, 76)),
-    ((0, 0.35, 77), (0.5, 0.35, 81), (1, 0.5, 84), (2, 0.35, 81), (2.5, 0.75, 79)),
-    ((0, 0.35, 74), (0.5, 0.35, 79), (1, 0.5, 83), (2, 0.35, 86), (2.5, 0.9, 84)),
-)
-MELODY_B = (
-    ((0, 0.45, 79), (0.75, 0.35, 84), (1.5, 0.55, 88), (2.5, 0.35, 86), (3, 0.65, 84)),
-    ((0, 0.35, 84), (0.5, 0.35, 81), (1, 0.5, 76), (2, 0.35, 79), (2.5, 0.75, 81)),
-    ((0, 0.35, 81), (0.5, 0.35, 84), (1, 0.5, 89), (2, 0.35, 88), (2.5, 0.75, 84)),
-    ((0, 0.5, 83), (0.75, 0.35, 86), (1.5, 0.5, 83), (2, 0.35, 79), (2.5, 1.2, 79)),
-)
-ARPEGGIO = (0, 1, 2, 1, 0, 1, 2, 1)  # puente: notas del acorde en corcheas, dos octavas arriba
+FLUID_RATE = 44100
+FLUID_TIMEOUT = 120
 
 
 def frequency(note: int) -> float:
@@ -70,8 +52,10 @@ def wavetable(harmonics: tuple[float, ...]) -> list[float]:
 
 # Armónicos limitados para no pasar de la frecuencia de Nyquist (11 kHz) en las notas agudas.
 SAW = wavetable(tuple(1 / k for k in range(1, 15)))
-BASS = wavetable((1.0, 0.7, 0.45, 0.3, 0.2, 0.12, 0.08))
+# Bajo brillante: sus notas (35-100 Hz) apenas suenan en un móvil, así que se oyen por los armónicos.
+BASS = wavetable((1.0, 0.85, 0.65, 0.5, 0.38, 0.28, 0.2, 0.14, 0.1, 0.07))
 BELL = wavetable((1.0, 0.15, 0.0, 0.35))
+EPIANO = wavetable((1.0, 0.35, 0.12, 0.06, 0.03))
 
 
 def add_note(buffer: array, start: float, seconds: float, freq: float, table: list[float], amp: float,
@@ -92,11 +76,11 @@ def add_note(buffer: array, start: float, seconds: float, freq: float, table: li
         level *= fall
 
 
-HIT_LENGTH = {"kick": 0.3, "snare": 0.2, "clap": 0.18, "hat": 0.05}
+HIT_LENGTH = {"kick": 0.3, "snare": 0.2, "clap": 0.18, "hat": 0.05, "open_hat": 0.3}
 
 
 def add_hit(buffer: array, start: float, amp: float, kind: str, noise: random.Random) -> None:
-    """Percusión sintética: bombo, caja, palmada y charles."""
+    """Percusión sintética: bombo, caja, palmada y charles (cerrado o abierto)."""
     begin = int(start * RATE)
     phase, previous = 0.0, 0.0
     for i in range(min(int(HIT_LENGTH[kind] * RATE), len(buffer) - begin)):
@@ -114,51 +98,127 @@ def add_hit(buffer: array, start: float, amp: float, kind: str, noise: random.Ra
             value = white * (0.8 * burst + 0.35 * math.exp(-t / 0.05))
         else:
             # Derivada del ruido: quita graves y deja el brillo del platillo.
-            value = (white - previous) * 0.5 * math.exp(-t / 0.012)
+            value = (white - previous) * 0.5 * math.exp(-t / (0.09 if kind == "open_hat" else 0.012))
         previous = white
         buffer[begin + i] += amp * value
 
 
-def base_loop() -> array:
-    bars = len(SECTIONS) * len(CHORDS)
-    buffer = array("f", bytes(4 * int(bars * BAR * RATE)))
+@dataclass
+class Note:
+    start: float    # segundos
+    length: float
+    key: int
+    velocity: int
+    channel: int
+    program: int
+
+
+def read_varlen(data: bytes, index: int) -> tuple[int, int]:
+    value = 0
+    while True:
+        byte = data[index]
+        index += 1
+        value = (value << 7) | (byte & 0x7F)
+        if byte < 0x80:
+            return value, index
+
+
+def read_midi(path: Path) -> tuple[list[Note], float]:
+    """Notas de un MIDI de formato 0 o 1 con un solo tempo; devuelve también la duración en compases enteros."""
+    data = path.read_bytes()
+    if data[:4] != b"MThd":
+        raise ValueError(f"{path} no es un archivo MIDI")
+    tracks, division = struct.unpack(">HH", data[10:14])
+    tempo, numerator, events = 500_000, 4, []  # (tic, canal, programa, nota, velocidad o None al soltar)
+    position = 8 + struct.unpack(">I", data[4:8])[0]
+    last_tick = 0
+    for _ in range(tracks):
+        size = struct.unpack(">I", data[position + 4:position + 8])[0]
+        chunk, position = data[position + 8:position + 8 + size], position + 8 + size
+        index, tick, status, programs = 0, 0, 0, {}
+        while index < len(chunk):
+            delta, index = read_varlen(chunk, index)
+            tick += delta
+            if chunk[index] == 0xFF:
+                kind = chunk[index + 1]
+                length, index = read_varlen(chunk, index + 2)
+                if kind == 0x51:
+                    tempo = int.from_bytes(chunk[index:index + 3], "big")
+                elif kind == 0x58:
+                    numerator = chunk[index]
+                index += length
+                continue
+            if chunk[index] in (0xF0, 0xF7):
+                length, index = read_varlen(chunk, index + 1)
+                index += length
+                continue
+            if chunk[index] & 0x80:
+                status, index = chunk[index], index + 1
+            kind, channel = status >> 4, status & 0x0F
+            if kind in (0xC, 0xD):
+                if kind == 0xC:
+                    programs[channel] = chunk[index]
+                index += 1
+                continue
+            key, velocity = chunk[index], chunk[index + 1]
+            index += 2
+            if kind == 0x9 and velocity:
+                events.append((tick, channel, programs.get(channel, 0), key, velocity))
+            elif kind in (0x8, 0x9):
+                events.append((tick, channel, programs.get(channel, 0), key, None))
+        last_tick = max(last_tick, tick)
+    seconds_per_tick = tempo / 1_000_000 / division
+    open_notes: dict[tuple[int, int], tuple[int, int, int]] = {}
+    notes = []
+    for tick, channel, program, key, velocity in sorted(events, key=lambda e: (e[0], e[4] is not None)):
+        if velocity is not None:
+            open_notes[(channel, key)] = (tick, velocity, program)
+        elif (channel, key) in open_notes:
+            begin, level, program = open_notes.pop((channel, key))
+            notes.append(Note(begin * seconds_per_tick, (tick - begin) * seconds_per_tick, key, level, channel, program))
+    bar_ticks = division * numerator
+    bars = max(1, math.ceil(last_tick / bar_ticks - 0.01))  # el final de pista suele ir unos tics más allá
+    return notes, bars * bar_ticks * seconds_per_tick
+
+
+DRUMS = {35: "kick", 36: "kick", 37: "snare", 38: "snare", 40: "snare", 39: "clap",
+         42: "hat", 44: "hat", 46: "open_hat"}
+DRUM_LEVEL = {"kick": 0.55, "snare": 0.32, "clap": 0.24, "hat": 0.12, "open_hat": 0.1}
+
+
+def play(buffer: array, note: Note, noise: random.Random) -> None:
+    """Cada pista suena con el instrumento sintético más parecido a su programa General MIDI."""
+    velocity = note.velocity / 127
+    if note.channel == 9:
+        if kind := DRUMS.get(note.key):
+            add_hit(buffer, note.start, DRUM_LEVEL[kind] * velocity / 0.8, kind, noise)
+        return
+    freq = frequency(note.key)
+    if 32 <= note.program <= 39:  # bajos
+        add_note(buffer, note.start, note.length, freq, BASS, 0.34 * velocity, attack=0.004, release=0.06, decay=0.45)
+        # Una octava arriba, flojita, para que se oiga en altavoces pequeños.
+        add_note(buffer, note.start, note.length, freq * 2, BASS, 0.08 * velocity, attack=0.004, release=0.06, decay=0.3)
+    elif 80 <= note.program <= 87:  # solos de sintetizador: sierra con dos voces desafinadas
+        for detune in (0.996, 1.004):
+            add_note(buffer, note.start, note.length, freq * detune, SAW, 0.035 * velocity,
+                     attack=0.01, release=0.12, decay=0.6)
+    elif 8 <= note.program <= 15:  # percusión afinada: caja de música, celesta…
+        add_note(buffer, note.start, note.length, freq, BELL, 0.12 * velocity, attack=0.002, release=0.25, decay=0.35)
+    else:  # pianos y el resto: piano eléctrico suave
+        add_note(buffer, note.start, note.length, freq, EPIANO, 0.07 * velocity, attack=0.006, release=0.15, decay=0.5)
+
+
+def base_loop(path: Path = MIDI_FILE) -> array:
+    notes, seconds = read_midi(path)
+    loop = int(seconds * RATE)
+    buffer = array("f", bytes(4 * (loop + int(TAIL * RATE))))
     noise = random.Random(7)
-    for bar in range(bars):
-        start, section = bar * BAR, SECTIONS[bar // len(CHORDS)]
-        root, chord = CHORDS[bar % len(CHORDS)]
-        for beat, length, jump, level in BASS_LINE:
-            add_note(buffer, start + beat * BEAT, length * BEAT, frequency(root + jump), BASS, 0.2 * level,
-                     attack=0.004, release=0.05, decay=0.3)
-        for beat in STABS:
-            for note in chord:
-                for detune in (0.996, 1.004):
-                    add_note(buffer, start + beat * BEAT, 0.28 * BEAT, frequency(note) * detune, SAW, 0.028,
-                             attack=0.004, release=0.06, decay=0.12)
-        if section == "puente":
-            for eighth, index in enumerate(ARPEGGIO):
-                add_note(buffer, start + eighth * BEAT / 2, 0.3, frequency(chord[index] + 24), BELL, 0.07,
-                         attack=0.002, release=0.3, decay=0.25)
-        else:
-            melody = MELODY_B if section == "B" else MELODY_A
-            for beat, length, note in melody[bar % len(CHORDS)]:
-                add_note(buffer, start + beat * BEAT, length * BEAT, frequency(note), BELL, 0.13,
-                         attack=0.002, release=0.25, decay=0.35)
-        # Batería: charles en corcheas, bombo en 1 y 3, caja y palmada en 2 y 4.
-        for eighth in range(8):
-            add_hit(buffer, start + eighth * BEAT / 2, 0.11 if eighth % 2 == 0 else 0.08, "hat", noise)
-        for beat in (0, 2):
-            add_hit(buffer, start + beat * BEAT, 0.55, "kick", noise)
-        if bar % 2:
-            add_hit(buffer, start + 3.5 * BEAT, 0.38, "kick", noise)
-        last = bar == bars - 1
-        for beat in (1, 3) if not last else (1,):
-            add_hit(buffer, start + beat * BEAT, 0.3, "snare", noise)
-            add_hit(buffer, start + beat * BEAT, 0.2, "clap", noise)
-        if last:
-            # Redoble de caja en semicorcheas, de menos a más, para volver al principio.
-            for step in range(4):
-                add_hit(buffer, start + (3 + step / 4) * BEAT, 0.16 + 0.06 * step, "snare", noise)
-    return buffer
+    for note in notes:
+        play(buffer, note, noise)
+    # Las colas que pasan del final suenan al principio del siguiente bucle.
+    for i in range(loop, len(buffer)):
+        buffer[i - loop] += buffer[i]
+    return buffer[:loop]
 
 
 def write_wav(buffer: array, target: Path, peak_level: float) -> None:
@@ -171,7 +231,49 @@ def write_wav(buffer: array, target: Path, peak_level: float) -> None:
         output.writeframes(samples.tobytes())
 
 
+def find_soundfont() -> str:
+    for candidate in (os.environ.get("SOUNDFONT", ""), *SOUNDFONTS):
+        if candidate and Path(candidate).exists():
+            return candidate
+    return ""
+
+
+def fluid_loop(target: Path, path: Path = MIDI_FILE) -> bool:
+    """Toca el MIDI con FluidSynth y lo deja como bucle exacto; False si no se puede."""
+    soundfont, fluidsynth = find_soundfont(), shutil.which("fluidsynth")
+    if not (soundfont and fluidsynth):
+        return False
+    raw = target.with_name("fluidsynth.wav")
+    try:
+        subprocess.run([fluidsynth, "-ni", "-q", "-g", "0.8", "-F", str(raw), "-r", str(FLUID_RATE),
+                        soundfont, str(path)], check=True, capture_output=True, timeout=FLUID_TIMEOUT)
+        with wave.open(str(raw), "rb") as source:
+            channels, width = source.getnchannels(), source.getsampwidth()
+            frames = array("h", source.readframes(source.getnframes()))
+    except (OSError, subprocess.SubprocessError, wave.Error) as error:
+        print(f"FluidSynth no pudo tocar la sintonía ({type(error).__name__}); uso el sintetizador.")
+        return False
+    if width != 2 or not frames:
+        return False
+    # La reverberación que pasa del último compás suena al principio del bucle siguiente.
+    loop = int(read_midi(path)[1] * FLUID_RATE) * channels
+    mixed = array("f", frames[:loop])
+    mixed.extend([0.0] * (loop - len(mixed)))
+    for i in range(loop, len(frames)):
+        mixed[(i - loop) % loop] += frames[i]
+    peak = max(1.0, max(abs(v) for v in mixed))
+    scale = min(1.0, 0.9 * 32767 / peak)  # solo baja el volumen si el pliegue satura
+    with wave.open(str(target), "wb") as output:
+        output.setnchannels(channels)
+        output.setsampwidth(2)
+        output.setframerate(FLUID_RATE)
+        output.writeframes(array("h", (int(v * scale) for v in mixed)).tobytes())
+    raw.unlink(missing_ok=True)
+    return True
+
+
 def make_music(folder: Path) -> Path:
     target = folder / "musica.wav"
-    write_wav(base_loop(), target, 0.85)
+    if not fluid_loop(target):
+        write_wav(base_loop(), target, 0.85)
     return target

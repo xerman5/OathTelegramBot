@@ -359,8 +359,13 @@ antes del texto y sustituye al álbum:
    de la BGG, decisión del usuario); «La BGG opina» usa su mismo diseño (30
    caracteres por segundo).
 
-   Cada noticia lleva sección, titular y una o dos frases, con sus fotos
-   encadenadas con un zoom lento. Los vídeos de YouTube aportan su miniatura
+   Cada noticia lleva sección, titular y una o dos frases, con sus fotos quietas
+   encadenadas con fundidos. Al pie, centrados, van los logos de la fuente
+   (Buried Giant, Leder Games o BGG) y del juego nombrado (Oath, Arcs, Root, Ahoy
+   o Vast); los pone el código, no Gemini (`add_logos`). «La BGG opina» lleva el de
+   BGG. Los logos son
+   marcas ajenas: viven en `logos/` del repositorio privado y, sin él, el vídeo sale
+   sin logos. Los vídeos de YouTube aportan su miniatura
    (máxima resolución o, si no existe, 480×360), solo para el vídeo, no para el
    álbum. Si Gemini no asigna foto a una noticia y hay `BGG_API_TOKEN`, lleva la
    imagen del juego del que habla (`/xmlapi2/thing`, juego detectado por los nombres
@@ -370,7 +375,7 @@ antes del texto y sustituye al álbum:
    movimiento, nuestros juegos en granate, los del top 50 debajo, la frase de
    Gemini y el logo «Powered by BGG».
 4. Galería: un rótulo de 2,5 s y de 8 a 16 fotos de los juegos, de unos 2,8 s, con
-   movimientos alternos y crédito; tantas como quepan para no pasar de dos minutos.
+   crédito; tantas como quepan para no pasar de dos minutos.
 5. Cierre: los enlaces están en el mensaje de abajo, con el logo «Powered by BGG»
    (`assets/powered_by_bgg.png`) al pie.
 
@@ -381,12 +386,18 @@ script valida el guion (identificadores reales, bloques, fotos sin repetir,
 longitudes y tildes) y, si el texto no cabe en unos 80 s de lectura, quita la
 última diapositiva del bloque más largo; si no es válido, prueba otro modelo.
 `make_digest_video.py` lo monta: Chrome sin ventana dibuja los rótulos en HTML
-(fondo de pergamino, serifa tipo Palatino) y ffmpeg anima las fotos con
-`perspective`, que interpola por fracciones de píxel para un movimiento suave, y
-une las escenas con fundidos. `digest_music.py` sintetiza la música a partir de
-un jingle elegido por el usuario (124 pulsaciones, do mayor, C-Am-F-G): bajo
-sintético, acordes cortos, caja de música y batería pop, alargado a 16 compases
-con variaciones; suena igual de principio a fin.
+(fondo de pergamino, serifa tipo Palatino) y ffmpeg une las escenas con
+fundidos. Desde el 17/12/2026 las fotos van quietas (sin zoom ni desplazamiento):
+los primeros vídeos ocupaban unos 25 MB y ahora unos 5. Lo que más ocupa son los
+fundidos, así que el vídeo va a 24 fotogramas por segundo, con fundidos de 0,3 a
+0,5 s, H.264 con `-tune stillimage` y CRF 29 y audio AAC a 64 kb/s; si pasa de 5 MB,
+se vuelve a comprimir con CRF 32 y, si hace falta, 35. `digest_music.py` toca la
+sintonía MIDI del usuario (`assets/sintonia_cronicas.mid`, «boardgame news upbeat
+lofi»: 16 compases a 118 pulsaciones, unos 32 s) con FluidSynth y el soundfont
+General MIDI libre FluidR3 (paquetes `fluidsynth` y `fluid-soundfont-gm`, que el
+workflow instala), como cualquier reproductor de MIDI, y la repite en bucle
+durante todo el vídeo. Sin FluidSynth (o con otro soundfont en `SOUNDFONT`), usa
+instrumentos sintéticos propios según el programa General MIDI de cada pista.
 
 En Actions la edición con vídeo tarda unos 7 minutos; si Gemini está saturado (503 y
 tiempos agotados, como el 14/12/2026), los reintentos la alargan a unos 20. El workflow instala `ffmpeg` y la

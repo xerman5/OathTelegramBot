@@ -19,8 +19,8 @@ seguirá puliendo con la edición del miércoles 16/12, que traerá más noticia
 El 12/12/2026 el boletín pasó a llamarse **Crónicas de más allá de las Tierras
 Fronterizas** y los créditos de usuarios llevan @. Ese mismo día se aprobó el
 vídeo de la edición, que va antes del texto y sustituye al álbum: Gemini escribe
-el guion y Actions lo monta con ffmpeg y Chrome, con música sintética en el
-estilo del jingle del usuario. Dura dos minutos como mucho: 3-4 noticias
+el guion y Actions lo monta con ffmpeg y Chrome, con la sintonía MIDI del
+usuario tocada con instrumentos sintéticos. Dura dos minutos como mucho: 3-4 noticias
 oficiales, 1-2 diapositivas de breves de la comunidad agrupados, 2-3 del
 mundillo y una galería. La primera edición con vídeo es la del miércoles
 16/12/2026; tras verla se ajustarán tiempos y contenido.
@@ -54,9 +54,17 @@ unos 20 minutos en lugar de 7.
 Ideas a explorar, sin decidir: dos boletines por semana (el domingo, galería y
 partidas recientes; el miércoles, el actual sin galería) y Twitch como fuente
 (Análisis Parálisis, Vis Lúdica y Mishi Geek publican allí casi todo; falta que el
-usuario cree la aplicación y confirmar los nombres de los canales). Más adelante,
-logos de cada juego para las diapositivas (en el repo privado, son marcas de las
-editoriales).
+usuario cree la aplicación y confirmar los nombres de los canales). 
+
+El 17/12/2026 el vídeo se aligeró de unos 25 MB a unos 5: fotos quietas, 24 fps,
+fundidos más cortos y compresión mayor (si pasa de 5 MB, se recomprime). La maqueta local (9 diapositivas y 16 fotos de galería, 117 s) quedó en 4,6 MB;
+la música con FluidSynth queda por oír en la próxima vista previa de Actions. Ese día
+llegaron los logos de Buried Giant, Leder Games, BGG, Oath, Arcs, Root, Ahoy y Vast,
+que el código pone en cada diapositiva según la fuente y el juego nombrado; viven
+en `logos/` del repositorio privado, que el workflow de las Crónicas ya descarga.
+También se cambió la música por la sintonía MIDI del usuario
+(`assets/sintonia_cronicas.mid`), que `digest_music.py` toca con FluidSynth y un
+soundfont General MIDI (con instrumentos sintéticos propios si no los hay).
 
 La vista previa del 14/12/2026 con «La BGG opina» leyó 6 debates de 25 hilos con
 `/xmlapi2/thread` y dio conclusiones razonables, sin nombres de usuario. Queda

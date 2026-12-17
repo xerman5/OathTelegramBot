@@ -36,16 +36,29 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # Recursos privados: logos de editoriales y juegos para el vídeo (son marcas ajenas).
+      # Llave de despliegue de solo lectura; si falla, el vídeo sale sin logos.
+      - name: Recursos privados
+        continue-on-error: true
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          repository: xerman5/oathbot-private
+          ssh-key: ${{ secrets.PRIVATE_ASSETS_DEPLOY_KEY }}
+          path: private
+          fetch-depth: 1
+          persist-credentials: false
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      # El vídeo se monta con ffmpeg y Chrome (ya instalado en el runner) y usa una serifa tipo Palatino.
+      # El vídeo se monta con ffmpeg y Chrome (ya instalado en el runner) y usa una serifa tipo Palatino;
+      # FluidSynth y su soundfont General MIDI tocan la sintonía con instrumentos grabados.
       - name: Preparar el montaje del vídeo
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg fonts-urw-base35 > /dev/null
+          sudo apt-get install -y -qq ffmpeg fonts-urw-base35 fluidsynth fluid-soundfont-gm > /dev/null
           ffmpeg -version | head -1
           google-chrome --version
 
@@ -60,6 +73,7 @@ jobs:
           PREVIEW:            ${{ inputs.preview && 'true' || 'false' }}
           TEST_SEND:          ${{ inputs.test_send && 'true' || 'false' }}
           DIGEST_VIDEO:       "1"
+          PRIVATE_ASSETS_DIR: private
         run: |
           if [ "$PREVIEW" = "true" ]; then
             python send_weekly_digestv3.py --preview
