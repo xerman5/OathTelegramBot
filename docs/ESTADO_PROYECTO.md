@@ -1,6 +1,6 @@
 # Estado y continuidad del proyecto
 
-Última revisión: **14 de diciembre de 2026**. Este documento resume el estado
+Última revisión: **17 de diciembre de 2026**. Este documento resume el estado
 observado en la copia de trabajo; no certifica la ejecución remota de Actions.
 Actualizarlo cuando cambien el alcance, los datos o las decisiones del usuario.
 
@@ -86,6 +86,12 @@ quedaron dos problemas abiertos:
   lanzando `workflow_dispatch` con un token limitado a «Actions: write» en este
   repo), un webhook siempre encendido o dejarlo así (Telegram guarda las altas 24
   horas).
+- **Incidencias del 16/12/2026.** La carta del 15 llegó con unas 20 horas de retraso
+  (02:43 UTC del 16) y eligió la carta del 16; la ejecución del 16 (17:42 UTC) la
+  repitió. Desde el 17/12 el script no envía si `history.json` ya tiene la fecha de
+  hoy. Ese mismo día las Crónicas no salieron: el cambio a las 04:07 UTC se subió a
+  las 10:42 UTC, ya pasada la hora nueva, y GitHub descartó la ejecución pendiente
+  del horario antiguo. Se lanzó a mano el jueves 17/12 a las 09:45 UTC.
 
 ## Estado por área
 
@@ -153,8 +159,9 @@ El bot diario combina `local_cards/new-foundations/cards.json` con los
 habitantes del base de `oath_cards.json` (ver `build_pool()`). Usa `description`
 o `text` para el texto original y `source_image` o `image` como URL del CDN. La
 selección depende de la fecha y del orden del pool: recorre una permutación por
-ciclo, sin repetir dentro de él. `history.json` registra los envíos diarios. Una
-nueva ejecución puede volver a publicar la carta de ese día.
+ciclo, sin repetir dentro de él. `history.json` registra los envíos diarios; si
+ya contiene la fecha de hoy, el script no envía nada (evita repetir la carta cuando
+GitHub retrasa una ejecución al día siguiente).
 
 `generate_cards.py` exporta por defecto el catálogo público de base y Denizen
 Pack. Para actualizar los JSON locales, exportar a una ruta temporal, comparar

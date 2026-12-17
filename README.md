@@ -223,7 +223,9 @@ confirmar las altas pendientes.
 
 Los tres workflows admiten ejecución manual desde Actions. GitHub puede retrasar
 las ejecuciones programadas, sobre todo a las horas en punto y por la tarde en
-Europa; por eso el resumen usa un minuto impar y la mañana. Los registros de
+Europa; por eso el resumen usa un minuto impar y la madrugada. Ojo al cambiar un
+cron: GitHub descarta la ejecución pendiente del horario antiguo, y si la hora nueva
+ya pasó, esa semana no sale; hay que lanzarla a mano (sin vista previa ni prueba). Los registros de
 Actions se conservan 30 días (lo exigen las políticas de la API de YouTube).
 
 ## Carta del día: pool y recursos privados
@@ -442,9 +444,13 @@ Después de un envío correcto, el workflow añade la fecha UTC y el ID a
 ]
 ```
 
-El historial lo escribe el workflow, no el script diario por sí solo. Si ya
-existe una última entrada con la fecha de hoy, no añade otra; eso **no impide
-reenviar** una carta al ejecutar de nuevo el script o el workflow. Tampoco evita
+El historial lo escribe el workflow, no el script diario por sí solo. Antes de
+enviar, el script consulta `history.json`: si ya hay una carta con la fecha UTC de
+hoy, no envía nada ni imprime ID, y el workflow omite el paso del historial. Así una
+ejecución programada que GitHub retrase al día siguiente no repite la carta de ese
+día (el 16/12/2026 salió dos veces); a cambio, el día cuya ejecución llegue tarde se
+queda sin carta. Para reenviar a propósito hay que quitar antes la entrada de hoy.
+El workflow no deja correr dos envíos a la vez (`concurrency`). Tampoco evita
 que una carta vuelva a salir otro día. La selección depende de la fecha del
 entorno y de la lista y orden actuales del catálogo.
 
