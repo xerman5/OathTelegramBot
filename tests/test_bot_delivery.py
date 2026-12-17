@@ -109,6 +109,23 @@ class DailyCardTests(unittest.TestCase):
         self.assertEqual(caption.count("<b>"), caption.count("</b>"))
         self.assertIn("…", caption)
 
+    def test_delayed_run_does_not_resend_todays_card(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            history = Path(tmp) / "history.json"
+            history.write_text(json.dumps([{"date": "2026-12-16", "card_id": "OATH-E03b-NF"}]))
+            self.assertTrue(daily.already_sent_today(history, date(2026, 12, 16)))
+            self.assertFalse(daily.already_sent_today(history, date(2026, 12, 17)))
+            self.assertFalse(daily.already_sent_today(Path(tmp) / "falta.json", date(2026, 12, 16)))
+
+    def test_main_skips_sending_when_already_sent(self):
+        with patch.object(daily, "TOKEN", "t"), patch.object(daily, "CHAT_ID", "c"), \
+             patch.object(daily, "already_sent_today", return_value=True), \
+             patch.object(daily, "send_card") as send, \
+             patch("sys.stdout", new_callable=io.StringIO) as out:
+            daily.main()
+        send.assert_not_called()
+        self.assertEqual(out.getvalue(), "")
+
 
 class DigestTests(unittest.TestCase):
     def setUp(self):

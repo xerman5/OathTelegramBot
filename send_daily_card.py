@@ -59,6 +59,7 @@ NEW_FOUNDATIONS = "oath-newfoundations"
 BASE_GAME = "oathbasegame"
 BASE_CARDS_FILE = Path("oath_cards.json")
 DEFAULT_CARDS_FILE = Path("local_cards/new-foundations/cards.json")
+HISTORY_FILE = Path("history.json")
 # Habitantes del juego base que New Foundations convierte en edificios.
 EDIFICE_CONVERSIONS = {"094", "110", "174"}
 TRANSLATION_NOTE = "(traducción fanmade xer, puede tener errores)"
@@ -374,6 +375,20 @@ def send_card(
     return False
 
 
+def already_sent_today(history_file: Path = HISTORY_FILE, today: date | None = None) -> bool:
+    """Indica si el historial ya registra una carta enviada hoy.
+
+    GitHub retrasa a veces las ejecuciones programadas hasta el día siguiente;
+    sin esta comprobación, la ejecución atrasada y la del día enviarían la misma carta.
+    """
+    today = today or date.today()
+    try:
+        history = _read_json(history_file)
+    except (OSError, ValueError):
+        return False
+    return any(entry.get("date") == today.isoformat() for entry in history or [])
+
+
 # ── Main ──────────────────────────────────────────────────────────────────────
 
 def main() -> None:
@@ -384,6 +399,10 @@ def main() -> None:
     if not CHAT_ID:
         log.error("Falta TELEGRAM_CHAT_ID")
         sys.exit(1)
+
+    if already_sent_today():
+        log.info("La carta de hoy ya se envió; no se repite.")
+        return
 
     cards = build_pool()
     log.info(f"Pool diario: {len(cards)} cartas")

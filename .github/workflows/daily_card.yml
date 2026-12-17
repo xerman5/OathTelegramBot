@@ -15,6 +15,11 @@ on:
   # Lanzamiento manual desde la pestaña Actions → útil para probar
   workflow_dispatch:
 
+# Si GitHub acumula ejecuciones atrasadas, que no corran a la vez.
+concurrency:
+  group: daily-card
+  cancel-in-progress: false
+
 jobs:
   send-card:
     runs-on: ubuntu-latest
@@ -55,6 +60,7 @@ jobs:
           echo "Carta enviada: $CARD_ID"
 
       - name: Actualizar historial y commit
+        if: ${{ steps.send.outputs.card_id != '' }}
         env:
           CARD_ID: ${{ steps.send.outputs.card_id }}
         run: |
