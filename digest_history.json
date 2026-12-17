@@ -76,5 +76,428 @@
         "summary": "Reseña de Braided Skies de The Cardboard Herald"
       }
     ]
+  },
+  {
+    "cutoff": "2026-12-16T04:07:00+00:00",
+    "items": [
+      {
+        "section": "grupo",
+        "title": "¡Oath: New Foundations llega a España!",
+        "link": "",
+        "summary": "¡Oath: New Foundations llega a España! Ya están llegando los correos de envío a través de DHL."
+      },
+      {
+        "section": "creator",
+        "title": "¡Por fin llegó OATH: NEW FOUNDATIONS! | Unboxing en español",
+        "link": "https://www.youtube.com/watch?v=LIOUuPPpug8",
+        "summary": "Unboxing en español de Oath: New Foundations en el canal Iza Moderno",
+        "origin": "youtube_api"
+      },
+      {
+        "section": "creator",
+        "title": "Ludomanía: Review de Molly House",
+        "link": "https://www.youtube.com/watch?v=HqLd-tRfnhQ",
+        "summary": "Reseña en vídeo de Molly House en el canal Ludomanía",
+        "origin": "youtube_api"
+      },
+      {
+        "section": "creator",
+        "title": "Pax Pamir: Second Edition – Teach & Play with Dan Thurot and Joe Dewhurst",
+        "link": "https://www.youtube.com/watch?v=e4DxDSaCe3s",
+        "summary": "Partida y explicación de Pax Pamir: Segunda Edición en Homo Ludens con Dan Thurot"
+      },
+      {
+        "section": "creator",
+        "title": "Oath Era 1 - Ch.1: A Salted Fountain",
+        "link": "https://www.youtube.com/watch?v=ns5UPbKdy_U",
+        "summary": "Inicio de una nueva crónica en vídeo de Oath en el canal Play It Again",
+        "origin": "youtube_api"
+      },
+      {
+        "section": "bgg",
+        "title": "Oath · General: I want an accessible Oath",
+        "link": "https://boardgamegeek.com/thread/3702774",
+        "summary": "Se debatió si Oath: New Foundations hace el juego más accesible"
+      },
+      {
+        "section": "bgg",
+        "title": "Oath: New Foundations · Rules: Playing a one off game",
+        "link": "https://boardgamegeek.com/thread/3812993",
+        "summary": "Se debatió cómo gestionar los linajes en partidas sueltas de Oath: New Foundations"
+      },
+      {
+        "section": "bgg",
+        "title": "Root · General: Solo Hirelings",
+        "link": "https://boardgamegeek.com/thread/3810945",
+        "summary": "Se debatió el uso de mercenarios en partidas en solitario de Root"
+      },
+      {
+        "section": "bgg",
+        "title": "Oath: New Foundations · General: How are you storing your lineages?",
+        "link": "https://boardgamegeek.com/thread/3813001",
+        "summary": "Se debatió cómo guardar los linajes sin la caja grande en Oath: New Foundations"
+      },
+      {
+        "section": "bgg",
+        "title": "Oath: New Foundations · Reseña: The Vital but Mundane Improvements of Oath 2.0",
+        "link": "https://boardgamegeek.com/thread/3810585",
+        "summary": "Análisis en BGG sobre las mejoras clave que aporta Oath: New Foundations"
+      },
+      {
+        "section": "mesa",
+        "title": "Don’t Buy These Games",
+        "link": "https://spacebiff.com/2026/12/09/tganfs/",
+        "summary": "Juegos que no comprar, de Space-Biff!"
+      },
+      {
+        "section": "mesa",
+        "title": "Jugando a... Tsukimi",
+        "link": "https://www.youtube.com/watch?v=CaKqbp06YOU",
+        "summary": "Partida a Tsukimi de AP"
+      },
+      {
+        "section": "video",
+        "title": "Patrick Leder en Bluesky",
+        "link": "https://bsky.app/profile/did:plc:w6qnoy2rsxrwod74vvyhdh6f/post/3n4l3qb37k22v",
+        "photo": "https://cdn.bsky.app/img/feed_fullsize/plain/did:plc:w6qnoy2rsxrwod74vvyhdh6f/bafkreiezg3ip7nuabtgca3jdgm6lwcq2kbkxoow3tocorng6oczbihj7ey"
+      },
+      {
+        "section": "video",
+        "title": "Iza Moderno en YouTube",
+        "link": "https://www.youtube.com/watch?v=LIOUuPPpug8",
+        "photo": "https://i.ytimg.com/vi/LIOUuPPpug8/maxresdefault.jpg"
+      },
+      {
+        "section": "video",
+        "title": "@petewiss en Bluesky",
+        "link": "https://bsky.app/profile/did:plc:lwnv3dhyhypx4fy7hieckejh/post/3n4c2m2cop22x",
+        "photo": "https://cdn.bsky.app/img/feed_fullsize/plain/did:plc:lwnv3dhyhypx4fy7hieckejh/bafkreien5xekgzhswlv5dkccpepbwrmbpe4ob4ojcqee4x3ymdxox76woi"
+      },
+      {
+        "section": "video",
+        "title": "@yoyoni en Bluesky",
+        "link": "https://bsky.app/profile/did:plc:qcf7p77xytc3nx4zqaufnont/post/3n4ivsnpgvs2n",
+        "photo": "https://cdn.bsky.app/img/feed_fullsize/plain/did:plc:qcf7p77xytc3nx4zqaufnont/bafkreid4if7s2aaeo7d4s3nb7hklm266wtnzueohnymjqb2c5tgdwtou2y"
+      },
+      {
+        "section": "video",
+        "title": "@bnmrtns en Bluesky",
+        "link": "https://bsky.app/profile/did:plc:gze4xyui4jbhuihf34e4jokh/post/3n4okliv6bc2m",
+        "photo": "https://cdn.bsky.app/img/feed_fullsize/plain/did:plc:gze4xyui4jbhuihf34e4jokh/bafkreid2oyghm7e554powm7fkewruzdz56ns57fsmyp5nw2mni225npugm"
+      },
+      {
+        "section": "video",
+        "title": "@jurdj en Bluesky",
+        "link": "https://bsky.app/profile/did:plc:wj6qkv3pec5lpe7ykvge5abo/post/3n4hvvwkvc22j",
+        "photo": "https://cdn.bsky.app/img/feed_fullsize/plain/did:plc:wj6qkv3pec5lpe7ykvge5abo/bafkreibw2q47rvzuv2ltwrhisx7pe4zhho2nnx2mg6kkc22hlvbbknx7cu"
+      },
+      {
+        "section": "video",
+        "title": "@nokami52.northsky.social en Bluesky",
+        "link": "https://bsky.app/profile/did:plc:ae7c6ojuhunnoogc4dhymy4y/post/3n4njv34ogs2u",
+        "photo": "https://cdn.bsky.app/img/feed_fullsize/plain/did:plc:ae7c6ojuhunnoogc4dhymy4y/bafkreihnuoyvxvczqvyfrou66ykis3h6akprt4o3m2ybglefxdxd73anam"
+      },
+      {
+        "section": "video",
+        "title": "@yeesh en Bluesky",
+        "link": "https://bsky.app/profile/did:plc:ocu7znmx5jilfyv4ry7buv7l/post/3n4nd6fvji226",
+        "photo": "https://cdn.bsky.app/img/feed_fullsize/plain/did:plc:ocu7znmx5jilfyv4ry7buv7l/bafkreicwk2zqvlcy42kolsnueyxwokxfuocyymbl52fays2jwdkfv6aecy"
+      },
+      {
+        "section": "video",
+        "title": "@perpetualraine en Bluesky",
+        "link": "https://bsky.app/profile/did:plc:4xkt3cwowga32q2hzotqp56l/post/3n4qvl4pjpk2y",
+        "photo": "https://cdn.bsky.app/img/feed_fullsize/plain/did:plc:4xkt3cwowga32q2hzotqp56l/bafkreicf5sjbee5hvp2m3vd63qxtnbhfm7tupudkf5b33bm3zq4j7ugi2a"
+      },
+      {
+        "section": "video",
+        "title": "@jurdj en Bluesky",
+        "link": "https://bsky.app/profile/did:plc:wj6qkv3pec5lpe7ykvge5abo/post/3n4hvvwkvc22j",
+        "photo": "https://cdn.bsky.app/img/feed_fullsize/plain/did:plc:wj6qkv3pec5lpe7ykvge5abo/bafkreifnnmnna3fg6bhbqwmazio6onwjaoicg5vuwd3fk6garsmixejc7e"
+      },
+      {
+        "section": "video",
+        "title": "@bnmrtns en Bluesky",
+        "link": "https://bsky.app/profile/did:plc:gze4xyui4jbhuihf34e4jokh/post/3n4okliv6bc2m",
+        "photo": "https://cdn.bsky.app/img/feed_fullsize/plain/did:plc:gze4xyui4jbhuihf34e4jokh/bafkreif6tcmeuh6inyqtekjfp6clzmvbel4qfyjnffpyecfi3oljtecqxy"
+      },
+      {
+        "section": "video",
+        "title": "@perpetualraine en Bluesky",
+        "link": "https://bsky.app/profile/did:plc:4xkt3cwowga32q2hzotqp56l/post/3n4qvl4pjpk2y",
+        "photo": "https://cdn.bsky.app/img/feed_fullsize/plain/did:plc:4xkt3cwowga32q2hzotqp56l/bafkreiaadoclkcqrgdmjmxlfuwtsvbqvxipqw6p4qd3s2ktfgywur7fvqq"
+      },
+      {
+        "section": "video",
+        "title": "@cyclo_ en la BGG",
+        "link": "https://boardgamegeek.com/image/9984049/arcs",
+        "photo": "https://cf.geekdo-images.com/gJ2Bi8Mcr2fbrEIwiZ1Z6Q__small@2x/img/eq7NBamWkQFY0QBl6SpwUVaCdX8=/fit-in/400x300/filters:strip_icc()/pic9984049.jpg"
+      },
+      {
+        "section": "video",
+        "title": "BoardGameGeek",
+        "link": "https://boardgamegeek.com/boardgame/256960",
+        "photo": "https://cf.geekdo-images.com/oSM_AuKYfGIwOtKbVEsoVg__original/img/7DlaMCmuoJzm9AzelmStYIDgutI=/0x0/filters:format(png)/pic4503733.png"
+      },
+      {
+        "section": "video",
+        "title": "BoardGameGeek",
+        "link": "https://boardgamegeek.com/boardgame/420719",
+        "photo": "https://cf.geekdo-images.com/sUtiSwQJR9YaAXH7r7HlGA__original/img/kcwuofpoyWDsNBNXluP5GmN4-OM=/0x0/filters:format(png)/pic9861471.png"
+      }
+    ],
+    "cronica": "¡Oath: New Foundations llega a España! Ya están llegando los correos de envío a través de DHL. En los foros de BGG, la comunidad debate cómo la nueva expansión hace el juego base más accesible y reduce la fricción en la mesa. Por su parte, en YouTube destacan las primeras aperturas de caja del suplemento en español y una reseña dedicada a Molly House. La semana se completa con nuevas hojas de referencia compartidas por los jugadores para organizar las partidas y los módulos automáticos.",
+    "hotness": [
+      {
+        "id": "404883",
+        "rank": 1,
+        "name": "Lairs"
+      },
+      {
+        "id": "444234",
+        "rank": 2,
+        "name": "For the Gods!"
+      },
+      {
+        "id": "469383",
+        "rank": 3,
+        "name": "Greenwood"
+      },
+      {
+        "id": "473897",
+        "rank": 4,
+        "name": "Kingdom Come: Deliverance – The Board Game"
+      },
+      {
+        "id": "459928",
+        "rank": 5,
+        "name": "Dungeon Crawler Carl: Unstoppable"
+      },
+      {
+        "id": "454103",
+        "rank": 6,
+        "name": "Magical Athlete"
+      },
+      {
+        "id": "428280",
+        "rank": 7,
+        "name": "Final Titan"
+      },
+      {
+        "id": "462945",
+        "rank": 8,
+        "name": "Dino Racer"
+      },
+      {
+        "id": "357873",
+        "rank": 9,
+        "name": "The Old King's Crown"
+      },
+      {
+        "id": "324711",
+        "rank": 10,
+        "name": "Schadenfreude"
+      },
+      {
+        "id": "240980",
+        "rank": 11,
+        "name": "Blood on the Clocktower"
+      },
+      {
+        "id": "456236",
+        "rank": 12,
+        "name": "Queen Alice"
+      },
+      {
+        "id": "436217",
+        "rank": 13,
+        "name": "The Lord of the Rings: Fate of the Fellowship"
+      },
+      {
+        "id": "465669",
+        "rank": 14,
+        "name": "Drillers"
+      },
+      {
+        "id": "482837",
+        "rank": 15,
+        "name": "Magical Athlete: Second Wind"
+      },
+      {
+        "id": "359927",
+        "rank": 16,
+        "name": "The Breach"
+      },
+      {
+        "id": "414317",
+        "rank": 17,
+        "name": "Harmonies"
+      },
+      {
+        "id": "382158",
+        "rank": 18,
+        "name": "Almighty"
+      },
+      {
+        "id": "397598",
+        "rank": 19,
+        "name": "Dune: Imperium – Uprising"
+      },
+      {
+        "id": "400602",
+        "rank": 20,
+        "name": "Civolution"
+      },
+      {
+        "id": "367966",
+        "rank": 21,
+        "name": "Endeavor: Deep Sea"
+      },
+      {
+        "id": "418059",
+        "rank": 22,
+        "name": "SETI: Search for Extraterrestrial Intelligence"
+      },
+      {
+        "id": "473508",
+        "rank": 23,
+        "name": "Wingspan Pocket"
+      },
+      {
+        "id": "342942",
+        "rank": 24,
+        "name": "Ark Nova"
+      },
+      {
+        "id": "424981",
+        "rank": 25,
+        "name": "Eternal Decks"
+      },
+      {
+        "id": "162886",
+        "rank": 26,
+        "name": "Spirit Island"
+      },
+      {
+        "id": "224517",
+        "rank": 27,
+        "name": "Brass: Birmingham"
+      },
+      {
+        "id": "462779",
+        "rank": 28,
+        "name": "Terminator 2: The Board Game"
+      },
+      {
+        "id": "375459",
+        "rank": 29,
+        "name": "Speakeasy"
+      },
+      {
+        "id": "366013",
+        "rank": 30,
+        "name": "Heat: Pedal to the Metal"
+      },
+      {
+        "id": "312484",
+        "rank": 31,
+        "name": "Lost Ruins of Arnak"
+      },
+      {
+        "id": "167791",
+        "rank": 32,
+        "name": "Terraforming Mars"
+      },
+      {
+        "id": "359871",
+        "rank": 33,
+        "name": "Arcs"
+      },
+      {
+        "id": "356080",
+        "rank": 34,
+        "name": "The Elder Scrolls: Betrayal of the Second Era"
+      },
+      {
+        "id": "479457",
+        "rank": 35,
+        "name": "Braided Skies"
+      },
+      {
+        "id": "237182",
+        "rank": 36,
+        "name": "Root"
+      },
+      {
+        "id": "285774",
+        "rank": 37,
+        "name": "Marvel Champions: The Card Game"
+      },
+      {
+        "id": "358661",
+        "rank": 38,
+        "name": "Andromeda's Edge"
+      },
+      {
+        "id": "381117",
+        "rank": 39,
+        "name": "Doggerland"
+      },
+      {
+        "id": "474125",
+        "rank": 40,
+        "name": "-60°"
+      },
+      {
+        "id": "266192",
+        "rank": 41,
+        "name": "Wingspan"
+      },
+      {
+        "id": "316554",
+        "rank": 42,
+        "name": "Dune: Imperium"
+      },
+      {
+        "id": "437337",
+        "rank": 43,
+        "name": "Abroad"
+      },
+      {
+        "id": "457557",
+        "rank": 44,
+        "name": "Gaudí"
+      },
+      {
+        "id": "371942",
+        "rank": 45,
+        "name": "The White Castle"
+      },
+      {
+        "id": "421006",
+        "rank": 46,
+        "name": "The Lord of the Rings: Duel for Middle-earth"
+      },
+      {
+        "id": "413246",
+        "rank": 47,
+        "name": "Bomb Busters"
+      },
+      {
+        "id": "367150",
+        "rank": 48,
+        "name": "Dune: War for Arrakis"
+      },
+      {
+        "id": "474888",
+        "rank": 49,
+        "name": "The Book Women"
+      },
+      {
+        "id": "338960",
+        "rank": 50,
+        "name": "Slay the Spire: The Board Game"
+      }
+    ]
   }
 ]
