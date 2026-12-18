@@ -29,6 +29,8 @@ lleve solo los enlaces: una lista numerada en el orden de las diapositivas
 («Oath – Partida IV por Shut Up & Sit Down»), «Más enlaces» con lo que no salió
 en el vídeo y la hotness con el top 5, todo plegado bajo «Enlaces del vídeo»
 para que el protagonista sea el vídeo. Sin vídeo, el mensaje de siempre.
+Ese mismo día el usuario cambió en @BotFather el nombre visible, la foto y los
+textos de perfil del bot; el @ sigue igual, porque no se puede cambiar.
 
 La evolución acordada es traducir cartas al español y crear versiones
 tradumaquetadas de fans. El trabajo de traducción abarca **New Foundations y

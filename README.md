@@ -142,6 +142,10 @@ archivo temporal y compara por ID antes de incorporar cambios al catálogo diari
 
 1. Abre [@BotFather](https://t.me/BotFather) → `/newbot`
 2. Sigue los pasos y copia el **token** (`123456789:ABC-DEF...`)
+3. El nombre visible, la foto y los textos de perfil se cambian cuando se quiera
+   desde @BotFather (`/setname`, `/setuserpic`, `/setdescription`, `/setabouttext`)
+   sin tocar el código ni el token. El usuario con @ no se puede cambiar: haría falta
+   un bot nuevo, con su token en `TELEGRAM_BOT_TOKEN`, o un usuario de Fragment.
 
 ### 2. Obtener el Chat ID del canal/grupo
 
