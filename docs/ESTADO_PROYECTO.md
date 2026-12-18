@@ -27,7 +27,8 @@ mundillo y una galería. La primera edición con vídeo es la del miércoles
 El 18/12/2026 se decidió que, con vídeo, el mensaje de debajo deje la crónica y
 lleve solo los enlaces: una lista numerada en el orden de las diapositivas
 («Oath – Partida IV por Shut Up & Sit Down»), «Más enlaces» con lo que no salió
-en el vídeo y la hotness con el top 5. Sin vídeo, el mensaje de siempre.
+en el vídeo y la hotness con el top 5, todo plegado bajo «Enlaces del vídeo»
+para que el protagonista sea el vídeo. Sin vídeo, el mensaje de siempre.
 
 La evolución acordada es traducir cartas al español y crear versiones
 tradumaquetadas de fans. El trabajo de traducción abarca **New Foundations y

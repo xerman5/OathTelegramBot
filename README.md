@@ -343,7 +343,10 @@ anterior, hasta un máximo de catorce días.
 
 Cada edición abre con un vídeo vertical (4:5, dos minutos como mucho) que va
 antes del texto y sustituye al álbum. Con vídeo, el mensaje de debajo no repite
-la crónica (`build_video_message`, decisión del usuario del 18/12/2026):
+la crónica (`build_video_message`, decisión del usuario del 18/12/2026). El
+vídeo es lo que nos distingue y debe ser el protagonista: a la vista solo queda
+«Enlaces del vídeo», y lo demás va en una cita plegada (`<blockquote expandable>`)
+que se abre al tocarla; el título y la fecha ya van en el pie del vídeo. Dentro:
 
 - «En el vídeo»: una lista numerada en el orden de las diapositivas, para que
   quien vio algo en el vídeo encuentre su enlace. Cada noticia lleva el texto
@@ -351,7 +354,8 @@ la crónica (`build_video_message`, decisión del usuario del 18/12/2026):
   Shut Up & Sit Down»); «La BGG opina» lleva un enlace por debate, debajo del
   titular de la diapositiva; las noticias del grupo, la ficha del juego en la BGG.
 - «Más enlaces»: hasta 8 titulares elegidos que no salieron en el vídeo.
-- «Lo más caliente en la BGG», con el top 5 y «Powered by BGG».
+- «Lo más caliente en la BGG», con el top 5. «Powered by BGG» queda fuera del
+  pliegue, a la vista.
 
 Si el vídeo falla, sale el mensaje de siempre, con la crónica y las secciones, y
 el álbum. El vídeo tiene estas partes:

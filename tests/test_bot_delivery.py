@@ -742,7 +742,7 @@ class DigestTests(unittest.TestCase):
             self.assertEqual(calls, ["sendVideo", "sendMessage"])
             # Debajo del vídeo, solo los enlaces en el orden de las diapositivas; la crónica ya la cuenta el vídeo.
             text = post.call_args.args[1]["text"]
-            self.assertIn("<b>En el vídeo</b>\n1. <b>Novedades</b>", text)
+            self.assertTrue(text.startswith("<b>Enlaces del vídeo</b>\n<blockquote expandable>1. <b>Novedades</b>"))
             self.assertNotIn("Crónica de la semana.", text)
             saved = json.loads(path.read_text())[0]["items"]
             self.assertEqual([item["photo"] for item in saved if item["section"] == "video"],
@@ -853,11 +853,16 @@ class DigestTests(unittest.TestCase):
         extras = [{"titular": "Quedada", "texto": "El sábado.", "bgg": ""}]
         featured = [(0, "Noticia cero"), (3, "Noticia tres"), (7, "Reseña siete")]
         message, published = digest.build_video_message(script, items, featured, [(4, "Otra reseña de Canal")],
-                                                        self.wednesday, "<b>Lo más caliente en la BGG</b>", extras)
+                                                        self.wednesday, "<b>Lo más caliente en la BGG</b>\n"
+                                                        '<a href="https://boardgamegeek.com">Powered by BGG</a>', extras)
         lines = message.split("\n")
-        start = lines.index("<b>En el vídeo</b>")
-        self.assertEqual(lines[start + 1:start + 8], [
-            "1. <b>Quedada</b>",
+        # A la vista, solo el rótulo; lo demás, en una cita plegada; la atribución a la BGG, fuera.
+        self.assertEqual(lines[0], "<b>Enlaces del vídeo</b>")
+        self.assertEqual(lines[-1], '<a href="https://boardgamegeek.com">Powered by BGG</a>')
+        self.assertEqual(lines[-2], "<b>Lo más caliente en la BGG</b></blockquote>")
+        self.assertNotIn(digest.DIGEST_TITLE, message)
+        self.assertEqual(lines[1:8], [
+            "<blockquote expandable>1. <b>Quedada</b>",
             '2. <a href="https://example.test/1">Juego – Noticia 1</a>',
             '3. <a href="https://example.test/0">Juego – Noticia 0</a>',
             "4. <b>Lo que se debate &lt;hoy&gt;</b>",
@@ -869,7 +874,6 @@ class DigestTests(unittest.TestCase):
             '• <a href="https://example.test/3">Noticia tres</a>',
             '• <a href="https://example.test/7">Reseña siete</a>',
             '• <a href="https://example.test/mesa">Otra reseña de Canal</a>'])
-        self.assertTrue(message.endswith("<b>Lo más caliente en la BGG</b>"))
         self.assertNotIn("Noticia cero", message)  # ya salió en el vídeo
         self.assertEqual([entry["link"] for entry in published],
                          ["", "https://example.test/1", "https://example.test/0", "https://example.test/5",

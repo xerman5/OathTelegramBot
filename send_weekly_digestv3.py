@@ -888,7 +888,8 @@ def build_video_message(script: dict, items: list[NewsItem], featured: list[tupl
 
     Una lista numerada en el orden de las diapositivas, para que quien vio algo en el vídeo
     encuentre su enlace; debajo, «Más enlaces» con lo que no salió, y la hotness con el top 5
-    (decisión del usuario). Si el vídeo falla, sale el mensaje de siempre (build_message).
+    (decisión del usuario). Todo va plegado bajo «Enlaces del vídeo»; el título y la fecha ya
+    van en el pie del vídeo. Si el vídeo falla, sale el mensaje de siempre (build_message).
     """
     by_link = {item.link: item for item in items}
     numbered: list[list[str]] = []
@@ -923,21 +924,29 @@ def build_video_message(script: dict, items: list[NewsItem], featured: list[tupl
         more.append((item, title))
     more = more[:MORE_LINKS]
 
+    # «Powered by BGG» queda fuera del pliegue: la atribución debe verse sin desplegar nada.
+    attribution = f'<a href="{BGG_ATTRIBUTION_URL}">Powered by BGG</a>'
+    ranking = hotness.removesuffix(attribution).rstrip("\n")
     while True:
-        lines = [f"<b>{DIGEST_TITLE}</b>", f"<i>{edition_label(cutoff)}</i>"]
-        if numbered:
-            lines.extend(("", "<b>En el vídeo</b>"))
-            for number, entry in enumerate(numbered, 1):
-                lines.append(f"{number}. {entry[0]}")
-                lines.extend(entry[1:])
+        lines = []
+        for number, entry in enumerate(numbered, 1):
+            lines.append(f"{number}. {entry[0]}")
+            lines.extend(entry[1:])
         if more:
             lines.extend(("", "<b>Más enlaces</b>"))
             for item, title in more:
                 author = f" <i>({html.escape(item.source.name)})</i>" if item.category == "creator" else ""
                 lines.append(f"• {item_link(item, title)}{author}")
-        if hotness:
-            lines.extend(("", hotness))
-        message = "\n".join(lines)
+        if ranking:
+            lines.extend(("", ranking))
+        body = "\n".join(lines).strip("\n")
+        # El protagonista es el vídeo (decisión del usuario): a la vista solo el rótulo;
+        # los enlaces van en una cita plegada que se abre al tocarla.
+        message = "<b>Enlaces del vídeo</b>"
+        if body:
+            message += f"\n<blockquote expandable>{body}</blockquote>"
+        if hotness.endswith(attribution):
+            message += f"\n{attribution}"
         if len(message) <= MESSAGE_LIMIT or not more:
             return message, published + [history_entry(item, item.link, title) for item, title in more]
         more.pop()
