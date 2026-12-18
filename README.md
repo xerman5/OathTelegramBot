@@ -291,7 +291,7 @@ compacto. Unas palabras clave fijas del script reparten cada novedad en su secci
 | Root · Ahoy · Vast | Leder sobre esos juegos, más dos noticias de Leder como máximo. |
 | Creadores | Creadores que hablan de los juegos anteriores. |
 | En la BGG | Reseñas, partidas y archivos de BoardGameGeek, y los debates del foro con su conclusión debajo del titular («Se comentó el mejor número de jugadores de Arcs» / «Hay opiniones para todo, pero la mayoría prefiere jugar a 3»). Un debate sin conclusión no se publica. |
-| Lo más caliente en la BGG | Con `BGG_API_TOKEN`: top 10 de la hotness con su movimiento semanal (↑, ↓, = o «nuevo»), nuestros juegos del top 50 en negrita, una frase de Gemini (que ve también esos juegos; sin tildes se rechaza) y el enlace «Powered by BGG», obligatorio para las aplicaciones públicas de la API. |
+| Lo más caliente en la BGG | Con `BGG_API_TOKEN`: top 5 de la hotness (el vídeo enseña el top 10) con su movimiento semanal (↑, ↓, = o «nuevo»), nuestros juegos de más abajo aparte, con su puesto, y todos en negrita; una frase de Gemini (que ve también esos juegos; sin tildes se rechaza) y el enlace «Powered by BGG», obligatorio para las aplicaciones públicas de la API. |
 | También en la mesa | De 4 a 5 enlaces breves a piezas de creadores sobre otros juegos. |
 
 El mensaje no lleva emojis. Tras él va un álbum, «Imágenes de la semana», con
@@ -342,7 +342,19 @@ anterior, hasta un máximo de catorce días.
 ### Vídeo de la edición
 
 Cada edición abre con un vídeo vertical (4:5, dos minutos como mucho) que va
-antes del texto y sustituye al álbum:
+antes del texto y sustituye al álbum. Con vídeo, el mensaje de debajo no repite
+la crónica (`build_video_message`, decisión del usuario del 18/12/2026):
+
+- «En el vídeo»: una lista numerada en el orden de las diapositivas, para que
+  quien vio algo en el vídeo encuentre su enlace. Cada noticia lleva el texto
+  «Juego – qué – de quién» que escribe Gemini en el guion («Oath – Partida IV por
+  Shut Up & Sit Down»); «La BGG opina» lleva un enlace por debate, debajo del
+  titular de la diapositiva; las noticias del grupo, la ficha del juego en la BGG.
+- «Más enlaces»: hasta 8 titulares elegidos que no salieron en el vídeo.
+- «Lo más caliente en la BGG», con el top 5 y «Powered by BGG».
+
+Si el vídeo falla, sale el mensaje de siempre, con la crónica y las secciones, y
+el álbum. El vídeo tiene estas partes:
 
 1. Portada sobre la plantilla de pergamino con mapa (`assets/portada_cronicas.jpg`, del
    usuario): fecha arriba a la izquierda, en dos líneas, y título y resumen en el hueco

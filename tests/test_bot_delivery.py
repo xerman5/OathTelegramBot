@@ -562,7 +562,9 @@ class DigestTests(unittest.TestCase):
         self.assertIn('2. <b><a href="https://boardgamegeek.com/boardgame/2">Arcs</a></b> ↑3', lines[1])
         self.assertIn("Juego 3</a> ↓1", lines[1])
         self.assertIn("Juego 4</a> nuevo", lines[1])
-        self.assertNotIn("Juego 11", block)
+        # Top 5 en el texto (el vídeo enseña el top 10); nuestros juegos de más abajo, aparte.
+        self.assertIn("Juego 5</a>", lines[1])
+        self.assertNotIn("Juego 6", block)
         self.assertEqual(lines[2], '<b><a href="https://boardgamegeek.com/boardgame/12">Oath: New Foundations</a></b> ↑8, puesto 12')
         self.assertEqual(lines[3], "<i>Arcs sube &lt;tres&gt; puestos</i>")
         self.assertEqual(lines[4], '<a href="https://boardgamegeek.com">Powered by BGG</a>')
@@ -736,8 +738,12 @@ class DigestTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "digest_history.json"
             calls = []
-            self.run_main(path, [], [{"ok": True}], [photo], video=self.video_script(), calls=calls)
+            post = self.run_main(path, [], [{"ok": True}], [photo], video=self.video_script(), calls=calls)
             self.assertEqual(calls, ["sendVideo", "sendMessage"])
+            # Debajo del vídeo, solo los enlaces en el orden de las diapositivas; la crónica ya la cuenta el vídeo.
+            text = post.call_args.args[1]["text"]
+            self.assertIn("<b>En el vídeo</b>\n1. <b>Novedades</b>", text)
+            self.assertNotIn("Crónica de la semana.", text)
             saved = json.loads(path.read_text())[0]["items"]
             self.assertEqual([item["photo"] for item in saved if item["section"] == "video"],
                              ["https://cdn.test/a.jpg", "https://cdn.test/b.jpg"])
@@ -748,9 +754,11 @@ class DigestTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "digest_history.json"
             calls = []
-            self.run_main(path, [], [{"ok": True}, {"ok": True}], [photo], video=self.video_script(),
-                          video_sent=False, calls=calls)
+            post = self.run_main(path, [], [{"ok": True}, {"ok": True}], [photo], video=self.video_script(),
+                                 video_sent=False, calls=calls)
             self.assertEqual(calls, ["sendVideo", "sendMessage", "sendPhoto"])
+            # Sin vídeo, el mensaje de siempre, con su crónica.
+            self.assertIn("Crónica de la semana.", post.call_args_list[0].args[1]["text"])
             sections = [item["section"] for item in json.loads(path.read_text())[0]["items"]]
             self.assertIn("fotos", sections)
             self.assertNotIn("video", sections)
@@ -829,7 +837,45 @@ class DigestTests(unittest.TestCase):
 
     @staticmethod
     def slide(index, photos=(), text="Ánimo en el foro."):
-        return {"id": index, "seccion": "Sección", "titular": f"Titular {index}", "texto": text, "fotos": list(photos)}
+        return {"id": index, "seccion": "Sección", "titular": f"Titular {index}", "texto": text, "fotos": list(photos),
+                "enlace": f"Juego – Noticia {index}"}
+
+    def test_video_message_lists_the_slide_links_in_order(self):
+        items, _ = self.video_material()
+        response = {"oficiales": [self.slide(1), self.slide(0), {**self.slide(2), "enlace": ""}],
+                    "bgg_opina": [], "mundillo": [self.slide(6)]}
+        script = self.validate(response)
+        script["noticias"].insert(2, {"tipo": "breves", "seccion": "La BGG opina", "titular": "Lo que se debate <hoy>",
+                                      "breves": [{"tema": "Mejor a 3", "texto": "Sí.", "enlace": "https://example.test/5"}],
+                                      "fotos": [], "enlace": "https://example.test/5"})
+        script["noticias"].insert(0, {"tipo": "noticia", "seccion": digest.EXTRA_SECTION, "titular": "Quedada",
+                                      "texto": "", "fotos": [], "enlace": ""})
+        extras = [{"titular": "Quedada", "texto": "El sábado.", "bgg": ""}]
+        featured = [(0, "Noticia cero"), (3, "Noticia tres"), (7, "Reseña siete")]
+        message, published = digest.build_video_message(script, items, featured, [(4, "Otra reseña de Canal")],
+                                                        self.wednesday, "<b>Lo más caliente en la BGG</b>", extras)
+        lines = message.split("\n")
+        start = lines.index("<b>En el vídeo</b>")
+        self.assertEqual(lines[start + 1:start + 8], [
+            "1. <b>Quedada</b>",
+            '2. <a href="https://example.test/1">Juego – Noticia 1</a>',
+            '3. <a href="https://example.test/0">Juego – Noticia 0</a>',
+            "4. <b>Lo que se debate &lt;hoy&gt;</b>",
+            '   • <a href="https://example.test/5">Mejor a 3</a>',
+            '5. <a href="https://example.test/2">Titular 2</a>',
+            '6. <a href="https://example.test/6">Juego – Noticia 6</a>'])
+        more = lines.index("<b>Más enlaces</b>")
+        self.assertEqual(lines[more + 1:more + 4], [
+            '• <a href="https://example.test/3">Noticia tres</a>',
+            '• <a href="https://example.test/7">Reseña siete</a>',
+            '• <a href="https://example.test/mesa">Otra reseña de Canal</a>'])
+        self.assertTrue(message.endswith("<b>Lo más caliente en la BGG</b>"))
+        self.assertNotIn("Noticia cero", message)  # ya salió en el vídeo
+        self.assertEqual([entry["link"] for entry in published],
+                         ["", "https://example.test/1", "https://example.test/0", "https://example.test/5",
+                          "https://example.test/2", "https://example.test/6", "https://example.test/3",
+                          "https://example.test/7", "https://example.test/mesa"])
+        self.assertEqual(published[0]["section"], "grupo")
 
     def validate(self, response, usable=frozenset(range(5))):
         items, candidates = self.video_material()

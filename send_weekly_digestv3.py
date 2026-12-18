@@ -100,7 +100,9 @@ BGG_THREAD_URL = "https://boardgamegeek.com/xmlapi2/thread?id={}"
 DEBATE_MIN_POSTS = 6  # Mensajes del hilo completo para considerarlo un debate con conclusión
 DEBATE_THREADS = 8  # Hilos que se leen enteros por edición (los de más mensajes nuevos)
 DEBATE_POSTS, DEBATE_POST_CHARS = 40, 500  # Lo que ve Gemini de cada debate: primer mensaje y los últimos
-HOTNESS_TOP = 10
+HOTNESS_TOP = 10  # diapositiva del vídeo
+HOTNESS_TEXT_TOP = 5  # mensaje de texto; nuestros juegos de más abajo van aparte, con su puesto
+MORE_LINKS = 8  # «Más enlaces» bajo la lista del vídeo: novedades que no salieron en él
 BGG_ATTRIBUTION_URL = "https://boardgamegeek.com"
 YOUTUBE_SEARCH = "https://www.googleapis.com/youtube/v3/search"
 # Búsquedas fijas en la API de YouTube (100 unidades cada una; la cuota gratuita es de 10.000 al día).
@@ -750,8 +752,8 @@ def format_hotness(ranking: list[dict], previous: list[dict] | None, comment: st
         return f'{f"<b>{link}</b>" if is_our_game(entry["name"]) else link}{hotness_movement(entry, previous)}'
 
     lines = ["<b>Lo más caliente en la BGG</b>",
-             " · ".join(f'{entry["rank"]}. {entry_text(entry)}' for entry in ranking[:HOTNESS_TOP])]
-    ours = [entry for entry in ranking[HOTNESS_TOP:] if is_our_game(entry["name"])]
+             " · ".join(f'{entry["rank"]}. {entry_text(entry)}' for entry in ranking[:HOTNESS_TEXT_TOP])]
+    ours = [entry for entry in ranking[HOTNESS_TEXT_TOP:] if is_our_game(entry["name"])]
     if ours:
         lines.append(" · ".join(f'{entry_text(entry)}, puesto {entry["rank"]}' for entry in ours))
     if comment:
@@ -868,6 +870,79 @@ def build_message(items: list[NewsItem], featured: list[tuple[int, str]], mesa: 
                 break
 
 
+def history_entry(item: NewsItem | None, link: str, summary: str) -> dict:
+    """Registro de una novedad publicada, con la sección de su categoría (como en build_message)."""
+    if item is None:
+        return {"section": "video", "title": summary, "link": link, "summary": summary}
+    section = "radar" if item.category == "leder" else item.category
+    entry = {"section": section, "title": item.title, "link": link, "summary": summary}
+    if item.source.group == "youtube":
+        entry["origin"] = "youtube_api"
+    return entry
+
+
+def build_video_message(script: dict, items: list[NewsItem], featured: list[tuple[int, str]],
+                        mesa: list[tuple[int, str]], cutoff: datetime, hotness: str = "",
+                        extras: list[dict] | None = None) -> tuple[str, list[dict]]:
+    """Mensaje que acompaña al vídeo: sin crónica (ya la cuenta el vídeo), solo los enlaces.
+
+    Una lista numerada en el orden de las diapositivas, para que quien vio algo en el vídeo
+    encuentre su enlace; debajo, «Más enlaces» con lo que no salió, y la hotness con el top 5
+    (decisión del usuario). Si el vídeo falla, sale el mensaje de siempre (build_message).
+    """
+    by_link = {item.link: item for item in items}
+    numbered: list[list[str]] = []
+    published: list[dict] = [{"section": "grupo", "title": extra["titular"], "link": "", "summary": extra_line(extra)}
+                             for extra in extras or ()]
+    shown: set[str] = set()
+    for slide in script["noticias"]:
+        if slide.get("seccion") == EXTRA_SECTION:
+            # Noticias del grupo: la fuente somos nosotros; si hay juego, enlace a su ficha de la BGG.
+            title = html.escape(slide["titular"])
+            link = slide.get("enlace", "")
+            numbered.append([f'<a href="{html.escape(link)}">{title}</a>' if link else f"<b>{title}</b>"])
+        elif slide.get("tipo") == "breves":
+            lines = [f"<b>{html.escape(slide['titular'])}</b>"]
+            for brief in slide["breves"]:
+                lines.append(f'   • <a href="{html.escape(brief["enlace"])}">{html.escape(brief["tema"])}</a>')
+                shown.add(brief["enlace"])
+                published.append(history_entry(by_link.get(brief["enlace"]), brief["enlace"], brief["tema"]))
+            numbered.append(lines)
+        else:
+            label, link = slide.get("etiqueta") or slide["titular"], slide.get("enlace", "")
+            numbered.append([f'<a href="{html.escape(link)}">{html.escape(label)}</a>' if link
+                             else f"<b>{html.escape(label)}</b>"])
+            if link:
+                shown.add(link)
+                published.append(history_entry(by_link.get(link), link, label))
+    more = []
+    for index, title in [*featured, *mesa]:
+        item = items[index]
+        if item.link in shown or any(entry[0].link == item.link for entry in more):
+            continue
+        more.append((item, title))
+    more = more[:MORE_LINKS]
+
+    while True:
+        lines = [f"<b>{DIGEST_TITLE}</b>", f"<i>{edition_label(cutoff)}</i>"]
+        if numbered:
+            lines.extend(("", "<b>En el vídeo</b>"))
+            for number, entry in enumerate(numbered, 1):
+                lines.append(f"{number}. {entry[0]}")
+                lines.extend(entry[1:])
+        if more:
+            lines.extend(("", "<b>Más enlaces</b>"))
+            for item, title in more:
+                author = f" <i>({html.escape(item.source.name)})</i>" if item.category == "creator" else ""
+                lines.append(f"• {item_link(item, title)}{author}")
+        if hotness:
+            lines.extend(("", hotness))
+        message = "\n".join(lines)
+        if len(message) <= MESSAGE_LIMIT or not more:
+            return message, published + [history_entry(item, item.link, title) for item, title in more]
+        more.pop()
+
+
 def photo_candidates(items: list[NewsItem], history: list[dict], videos: bool = False) -> list[tuple[NewsItem, Photo]]:
     """Fotos de la ventana, sin repetir: oficiales, Leder, Kyle Ferrin, comunidad (por «me gusta») y BGG (Oath delante).
 
@@ -976,6 +1051,7 @@ En «oficiales» y «mundillo», cada diapositiva lleva:
   - «titular»: máximo 60 caracteres; debe entenderse solo.
   - «texto»: 1 o 2 frases, máximo 140 caracteres: qué ha pasado y por qué importa.
   - «fotos»: los números de hasta 4 fotos que muestran esa noticia: las de su misma publicación o las que se ven claramente del mismo tema. Si ninguna encaja, lista vacía.
+  - «enlace»: el texto del enlace a la noticia en la lista que va debajo del vídeo, para que quien la vio la encuentre: «Juego – qué – de quién», máximo 70 caracteres («Oath – Partida IV por Shut Up & Sit Down», «Arcs – Calendario de envíos de Blighted Reach»). Sin «de quién» si es de Buried Giant o Leder Games.
 
 - «galeria»: de 10 a 16 números de fotos espectaculares que no hayas usado en las diapositivas: mesas en plena partida, miniaturas pintadas, componentes, arte, puestos en ferias, de Oath, Arcs, Root, Ahoy, Vast y el resto de juegos de Buried Giant y Leder Games. Ordénalas de mejor a peor. Descarta portadas de caja sin más, capturas de texto, memes, anuncios de tiendas, fotos borrosas o repetidas, coincidencias de nombre y fotos personales sin relación con los juegos.
 - «resumen»: 1 frase, máximo 150 caracteres, con lo más destacado de la semana.
@@ -1030,8 +1106,9 @@ def validate_video_script(items: list[NewsItem], candidates: list[tuple[NewsItem
         # «mesa» es una categoría interna (otros juegos), no un nombre de sección.
         if section.casefold() == "mesa":
             section = "Industria"
-        return {"tipo": "noticia", "seccion": section or "Novedades",
-                "titular": headline, "texto": text, "fotos": photos, "enlace": items[index].link}
+        label = clean_text(record.get("enlace", ""))[:80] or headline
+        return {"tipo": "noticia", "seccion": section or "Novedades", "titular": headline, "texto": text,
+                "fotos": photos, "enlace": items[index].link, "etiqueta": label}
 
     official, world = [], []
     moved = []
@@ -1498,8 +1575,11 @@ def main() -> None:
                                     hotness_for_video(ranking, previous, comment) if ranking else None,
                                     extras, extra_images)
                  if os.environ.get("DIGEST_VIDEO") == "1" and items else None)
+        # Con vídeo, debajo solo van los enlaces en su orden; sin él, la crónica de siempre.
+        video_message, video_published = (build_video_message(video, items, featured, mesa, cutoff, hotness, extras)
+                                          if video else (message, published))
         if args.preview:
-            print(message)
+            print(video_message if video else message)
             if chosen:
                 print(f"\n--- Álbum ---\n{photo_caption(chosen)}")
                 print("\n".join(photo.url for _, photo, _ in chosen))
@@ -1517,6 +1597,8 @@ def main() -> None:
         video_sent = bool(video) and send_video(telegram_token, chat_id, VIDEO_FILE,
                                                 f"<b>{html.escape(DIGEST_TITLE)}</b>\n{edition_label(cutoff)}",
                                                 video["duracion"])
+        if video_sent:
+            message, published = video_message, video_published
         send_message(telegram_token, chat_id, message)
     except (OSError, ValueError, RuntimeError) as error:
         sys.exit(f"No se pudo publicar el resumen ({type(error).__name__}).")

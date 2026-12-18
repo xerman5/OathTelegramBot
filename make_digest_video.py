@@ -82,8 +82,10 @@ NEWS_SLIDE = {
         "texto": {"type": "string", "description": "1 o 2 frases, máximo 140 caracteres; usuarios con @"},
         "fotos": {"type": "array", "items": {"type": "integer"}, "maxItems": 4,
                   "description": "Índices de las fotos que la ilustran, en orden; vacío si no hay"},
+        "enlace": {"type": "string",
+                   "description": "Texto del enlace en el mensaje: «Juego – qué – de quién», máximo 70 caracteres"},
     },
-    "required": ["id", "seccion", "titular", "texto", "fotos"],
+    "required": ["id", "seccion", "titular", "texto", "fotos", "enlace"],
 }
 SCRIPT_SCHEMA = {
     "type": "object",
