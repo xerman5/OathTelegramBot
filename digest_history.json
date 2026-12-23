@@ -499,5 +499,474 @@
         "name": "Slay the Spire: The Board Game"
       }
     ]
+  },
+  {
+    "cutoff": "2026-12-23T04:07:00+00:00",
+    "items": [
+      {
+        "section": "bgs",
+        "title": "A Little Holiday Update",
+        "link": "https://www.kickstarter.com/projects/colewehrle/oath-new-foundations/posts/4892638",
+        "summary": "Oath – Actualización y Pax Unplugged"
+      },
+      {
+        "section": "bgs",
+        "title": "Arcs Digital, a New Video, and Project Update",
+        "link": "https://www.kickstarter.com/projects/colewehrle/arcs-beyond-the-reach/posts/4892074",
+        "summary": "Arcs – Anuncio de Arcs Digital en Steam"
+      },
+      {
+        "section": "bgs",
+        "title": "Loud Games to Live By - A talk by Cole Wehrle",
+        "link": "https://www.youtube.com/watch?v=arMG2BwN4CA",
+        "summary": "Cole Wehrle – Vídeo sobre negociación de mesa"
+      },
+      {
+        "section": "radar",
+        "title": "My favorite holiday decoration here at the office:",
+        "link": "https://bsky.app/profile/did:plc:7jtratos4io2lxlt3tb4kv73/post/3n5boa4ip7s2t",
+        "summary": "Root – Corona navideña con peluches – Leder Games"
+      },
+      {
+        "section": "radar",
+        "title": "Eyrie Plushie Update!",
+        "link": "https://www.kickstarter.com/projects/ledergames/the-next-root-expansion/posts/4889100",
+        "summary": "Root – Actualización de los peluches del Nido – Leder Games"
+      },
+      {
+        "section": "bgs",
+        "title": "We're thrilled to get to share the official Queen of Shadows teach for Oath by @beforeyouplay.bsky.social! They dive right into the action and really engage with the game and its strategy! Enjoy! youtu.be/WgqjbaUCX3I?...",
+        "link": "https://bsky.app/profile/did:plc:cmznbaf5ofq2zfjvtzntvwnc/post/3n55dfs3bak2h",
+        "summary": "Oath – Guía y partida con Queen of Shadows – Before You Play"
+      },
+      {
+        "section": "bgg",
+        "title": "John Company: Second Edition · General: Digital Version - Adaptation",
+        "link": "https://boardgamegeek.com/thread/3814182",
+        "summary": "John Company – Versión digital Alpha 2 – BGG"
+      },
+      {
+        "section": "creator",
+        "title": "Molly House: el juego de traiciones más original que he visto este año #boardgames #juegosdemesa",
+        "link": "https://www.youtube.com/watch?v=-wjFp92vQAg",
+        "summary": "Reseña del juego Molly House en el canal Buscando Meeples",
+        "origin": "youtube_api"
+      },
+      {
+        "section": "bgg",
+        "title": "Root · Variants: Faction Advisors - Buffs to Cats, Lizards, Crows and Otters",
+        "link": "https://boardgamegeek.com/thread/3813526",
+        "summary": "Se debatió la variante de consejeros para equilibrar facciones en Root"
+      },
+      {
+        "section": "bgg",
+        "title": "Oath: New Foundations · Rules: Restarting Oath",
+        "link": "https://boardgamegeek.com/thread/3814970",
+        "summary": "Se debatió cómo construir el mazo del mundo al arrancar Oath: New Foundations"
+      },
+      {
+        "section": "bgg",
+        "title": "John Company: Second Edition · General: What are your thoughts about solo experience?",
+        "link": "https://boardgamegeek.com/thread/3813366",
+        "summary": "Se debatió la calidad del modo en solitario de John Company: Segunda Edición"
+      },
+      {
+        "section": "bgg",
+        "title": "Root · Variants: Hidden Scoring Mechanic",
+        "link": "https://boardgamegeek.com/thread/3813292",
+        "summary": "Se debatió implementar un sistema de puntos ocultos en las partidas de Root"
+      },
+      {
+        "section": "mesa",
+        "title": "Wiñay Kawsay: From Zenobia finalist to WizKids release - TCbH Review",
+        "link": "https://www.youtube.com/watch?v=2KobQZGdh2E",
+        "summary": "Reseña de Wiñay Kawsay de The Cardboard Herald"
+      },
+      {
+        "section": "mesa",
+        "title": "Inventions: Evolution of Ideas Review",
+        "link": "https://www.boardgamequest.com/inventions-evolution-of-ideas-review/",
+        "summary": "Reseña de Inventions de Board Game Quest"
+      },
+      {
+        "section": "mesa",
+        "title": "Jugando a... Not Alone: Edición Remasterizada",
+        "link": "https://www.youtube.com/watch?v=UQgqPqVnKio",
+        "summary": "Partida a Not Alone Remasterizado de AP"
+      },
+      {
+        "section": "video",
+        "title": "Kickstarter de Oath: New Foundations",
+        "link": "https://www.kickstarter.com/projects/colewehrle/oath-new-foundations/posts/4892638",
+        "photo": "https://i.kickstarter.com/assets/056/275/355/55618ba8f47ff8f73338d177400764d4_original.jpeg?fit=scale-down&origin=ugc&q=92&v=1797957172&width=700&sig=0Q7tEaYHoE8nW527wzuw2u4BPWqWYHhIe7jFb%2F5g3l8%3D"
+      },
+      {
+        "section": "video",
+        "title": "Kickstarter de Oath: New Foundations",
+        "link": "https://www.kickstarter.com/projects/colewehrle/oath-new-foundations/posts/4892638",
+        "photo": "https://i.kickstarter.com/assets/056/275/433/66fcca37b57f97f098123f1d8fd220d6_original.png?fit=scale-down&origin=ugc&q=100&v=1797957720&width=700&sig=3BMT0LYYqIjkTH3slhmE9QBX%2Ba9Zo2GdSmsLS0T%2FeB4%3D"
+      },
+      {
+        "section": "video",
+        "title": "Kickstarter de Arcs: Beyond the Reach",
+        "link": "https://www.kickstarter.com/projects/colewehrle/arcs-beyond-the-reach/posts/4892074",
+        "photo": "https://i.kickstarter.com/assets/056/264/736/0629ed219737d3221adfa30adae690f0_original.png?fit=scale-down&origin=ugc&q=100&v=1797889112&width=700&sig=72hPuXpYRcXuH79bwBr%2BVlhJyxiP6Oy65iCZXtEMmm4%3D"
+      },
+      {
+        "section": "video",
+        "title": "Kickstarter de Arcs: Beyond the Reach",
+        "link": "https://www.kickstarter.com/projects/colewehrle/arcs-beyond-the-reach/posts/4892074",
+        "photo": "https://i.kickstarter.com/assets/056/264/738/20032a012a21226983dd5d7eb42178bb_original.jpeg?fit=scale-down&origin=ugc&q=92&v=1797889125&width=700&sig=%2BJUp45KfmtJ%2BWEXO%2B%2FVmIfHExBte4T%2BsABO47eTSGMM%3D"
+      },
+      {
+        "section": "video",
+        "title": "Leder Games en Bluesky",
+        "link": "https://bsky.app/profile/did:plc:7jtratos4io2lxlt3tb4kv73/post/3n5boa4ip7s2t",
+        "photo": "https://cdn.bsky.app/img/feed_fullsize/plain/did:plc:7jtratos4io2lxlt3tb4kv73/bafkreibqu3ea4vef4kjsp65jdagoxqa44cp5ilf43c5pf73mjh5rmpiexe"
+      },
+      {
+        "section": "video",
+        "title": "Kickstarter de Root: The Homeland Expansion",
+        "link": "https://www.kickstarter.com/projects/ledergames/the-next-root-expansion/posts/4889100",
+        "photo": "https://i.kickstarter.com/assets/056/228/791/3c532def00d507e011b4f3caa6d481a3_original.jpeg?fit=scale-down&origin=ugc&q=92&v=1797546871&width=700&sig=XLOhWOWkZ9hiFX0XqMP5CLvA7fN%2BU6LKw%2FKwayqQ6Tk%3D"
+      },
+      {
+        "section": "video",
+        "title": "Kickstarter de Root: The Homeland Expansion",
+        "link": "https://www.kickstarter.com/projects/ledergames/the-next-root-expansion/posts/4889100",
+        "photo": "https://i.kickstarter.com/assets/056/228/705/352dc2fc50e1d5599700cf3b94b39638_original.webp?fit=scale-down&origin=ugc&q=92&v=1797545738&width=700&sig=a8qfc7R6rgxbe4rCVHWfyhVvCMs3kDQfZYJF0sCvULg%3D"
+      },
+      {
+        "section": "video",
+        "title": "@adambontrager en Bluesky",
+        "link": "https://bsky.app/profile/did:plc:mtluewfhmzankcnmjzyoejt6/post/3n54dmzrfkk2p",
+        "photo": "https://cdn.bsky.app/img/feed_fullsize/plain/did:plc:mtluewfhmzankcnmjzyoejt6/bafkreieehtzrgactd3jjsi5upv3h47okj5utkzkflrp5t2zchymj3glipe"
+      },
+      {
+        "section": "video",
+        "title": "@asmoridin en Bluesky",
+        "link": "https://bsky.app/profile/did:plc:bvg6amfhvbmxa3wiz5esa4l4/post/3n52jhwguhc2e",
+        "photo": "https://cdn.bsky.app/img/feed_fullsize/plain/did:plc:bvg6amfhvbmxa3wiz5esa4l4/bafkreifeqhh4s25yhzc2kp545vehl33t6nvsxfiaae5j43p6m4kqxnznza"
+      },
+      {
+        "section": "video",
+        "title": "@asmoridin en Bluesky",
+        "link": "https://bsky.app/profile/did:plc:bvg6amfhvbmxa3wiz5esa4l4/post/3n52jhwguhc2e",
+        "photo": "https://cdn.bsky.app/img/feed_fullsize/plain/did:plc:bvg6amfhvbmxa3wiz5esa4l4/bafkreidub6yg3vuhtcafxv3e5zaf6rrcq4mdnilqovvqbdjeijwjopfmcq"
+      },
+      {
+        "section": "video",
+        "title": "@cube4me en Bluesky",
+        "link": "https://bsky.app/profile/did:plc:tv3pkktdc62bniru37mnkza2/post/3n5aoxpdipc2u",
+        "photo": "https://cdn.bsky.app/img/feed_fullsize/plain/did:plc:tv3pkktdc62bniru37mnkza2/bafkreia3thfohf6ls6pzfzqxrqhqlneaghbp7gusn7imi7srwh757spphe"
+      },
+      {
+        "section": "video",
+        "title": "@equaton.eu en Bluesky",
+        "link": "https://bsky.app/profile/did:plc:3l2qu57gmphpwlh4pyz5huqb/post/3n4vymlnwkk2z",
+        "photo": "https://cdn.bsky.app/img/feed_fullsize/plain/did:plc:3l2qu57gmphpwlh4pyz5huqb/bafkreignesxlng37qabtogofl43vmuzgpdjrvoy7ollrgrlhbcfivx7r2u"
+      },
+      {
+        "section": "video",
+        "title": "@equaton.eu en Bluesky",
+        "link": "https://bsky.app/profile/did:plc:3l2qu57gmphpwlh4pyz5huqb/post/3n4vymlnwkk2z",
+        "photo": "https://cdn.bsky.app/img/feed_fullsize/plain/did:plc:3l2qu57gmphpwlh4pyz5huqb/bafkreiavtlc5aptdzpg4rxzeuu3e34sjuu2kee7jxmfe2lvqyabokv2uty"
+      },
+      {
+        "section": "video",
+        "title": "@zachyoung.dev en Bluesky",
+        "link": "https://bsky.app/profile/did:plc:flijqvx3pylumkhhejnslh7p/post/3n572ga2zzs2e",
+        "photo": "https://cdn.bsky.app/img/feed_fullsize/plain/did:plc:flijqvx3pylumkhhejnslh7p/bafkreicwtqtwbk7kvtnzfjqoixcgdplwlfir726rnedlv6sbzmzawpsc2a"
+      },
+      {
+        "section": "video",
+        "title": "@asmoridin en Bluesky",
+        "link": "https://bsky.app/profile/did:plc:bvg6amfhvbmxa3wiz5esa4l4/post/3n555l2m2g62f",
+        "photo": "https://cdn.bsky.app/img/feed_fullsize/plain/did:plc:bvg6amfhvbmxa3wiz5esa4l4/bafkreigcmygpbmiqrymhytmgd27tnqlilflsi2ti4ubc3xpz5vpnuqw4gy"
+      },
+      {
+        "section": "video",
+        "title": "@cmonjapan en Bluesky",
+        "link": "https://bsky.app/profile/did:plc:lq5sswwk6jqhkxilkwc5mwol/post/3n564zu5c5s2q",
+        "photo": "https://cdn.bsky.app/img/feed_fullsize/plain/did:plc:lq5sswwk6jqhkxilkwc5mwol/bafkreihxq3iyjqnh6gpshl7lhhm5arrqseimdenhj2ypos6jaywr6rzcsu"
+      },
+      {
+        "section": "video",
+        "title": "@GameMecnun en la BGG",
+        "link": "https://boardgamegeek.com/image/9990923/root",
+        "photo": "https://cf.geekdo-images.com/i7kosWhSHFixgpUTOyXYyQ__small@2x/img/BfPuOn1QnYtduUkfxG2RnqTRWds=/fit-in/400x300/filters:strip_icc()/pic9990923.jpg"
+      },
+      {
+        "section": "video",
+        "title": "@Asmoridin en la BGG",
+        "link": "https://boardgamegeek.com/image/9988150/root",
+        "photo": "https://cf.geekdo-images.com/by3un0JeHexYz6hlLIFgYw__small@2x/img/O8lJCLrKtmkcN1OhnUqSqnhfG54=/fit-in/400x300/filters:strip_icc()/pic9988150.jpg"
+      },
+      {
+        "section": "video",
+        "title": "BoardGameGeek",
+        "link": "https://boardgamegeek.com/boardgame/291572",
+        "photo": "https://cf.geekdo-images.com/gTxav_KKQK1rDg-XuCjCSA__original/img/lG-iXVzDlfFrD6VPggvg2WQ7228=/0x0/filters:format(jpeg)/pic5164812.jpg"
+      },
+      {
+        "section": "video",
+        "title": "BoardGameGeek",
+        "link": "https://boardgamegeek.com/boardgame/332686",
+        "photo": "https://cf.geekdo-images.com/TAdE4z_bwAAjJlmPrkmKhA__original/img/V5wLvuhU3mKNr6PUf1cxyeemh00=/0x0/filters:format(jpeg)/pic6601629.jpg"
+      }
+    ],
+    "cronica": "Buried Giant Studios anunció en Kickstarter la versión digital de Arcs en Steam, mientras Cole Wehrle compartió en YouTube una conferencia sobre negociación. Además, Leder Games confirmó la producción de los peluches de la Dinastía del Nido de Root. En los foros de BGG se debatió la variante de puntos ocultos en Root, el montaje inicial de Oath: New Foundations y el proyecto digital de John Company. Finalmente, en YouTube, Before You Play mostró una partida de Oath con Queen of Shadows y Buscando Meeples analizó Molly House.",
+    "hotness": [
+      {
+        "id": "404883",
+        "rank": 1,
+        "name": "Lairs"
+      },
+      {
+        "id": "473897",
+        "rank": 2,
+        "name": "Kingdom Come: Deliverance – The Board Game"
+      },
+      {
+        "id": "240980",
+        "rank": 3,
+        "name": "Blood on the Clocktower"
+      },
+      {
+        "id": "454103",
+        "rank": 4,
+        "name": "Magical Athlete"
+      },
+      {
+        "id": "397598",
+        "rank": 5,
+        "name": "Dune: Imperium – Uprising"
+      },
+      {
+        "id": "456236",
+        "rank": 6,
+        "name": "Queen Alice"
+      },
+      {
+        "id": "469383",
+        "rank": 7,
+        "name": "Greenwood"
+      },
+      {
+        "id": "444234",
+        "rank": 8,
+        "name": "For the Gods!"
+      },
+      {
+        "id": "459928",
+        "rank": 9,
+        "name": "Dungeon Crawler Carl: Unstoppable"
+      },
+      {
+        "id": "444683",
+        "rank": 10,
+        "name": "Pilgrims: Curious Adventures"
+      },
+      {
+        "id": "436217",
+        "rank": 11,
+        "name": "The Lord of the Rings: Fate of the Fellowship"
+      },
+      {
+        "id": "357873",
+        "rank": 12,
+        "name": "The Old King's Crown"
+      },
+      {
+        "id": "472822",
+        "rank": 13,
+        "name": "Dune: Imperium – Conspiracy"
+      },
+      {
+        "id": "428280",
+        "rank": 14,
+        "name": "Final Titan"
+      },
+      {
+        "id": "324711",
+        "rank": 15,
+        "name": "Schadenfreude"
+      },
+      {
+        "id": "414317",
+        "rank": 16,
+        "name": "Harmonies"
+      },
+      {
+        "id": "473508",
+        "rank": 17,
+        "name": "Wingspan Pocket"
+      },
+      {
+        "id": "418059",
+        "rank": 18,
+        "name": "SETI: Search for Extraterrestrial Intelligence"
+      },
+      {
+        "id": "342942",
+        "rank": 19,
+        "name": "Ark Nova"
+      },
+      {
+        "id": "320446",
+        "rank": 20,
+        "name": "Corduba 27 a.C."
+      },
+      {
+        "id": "482837",
+        "rank": 21,
+        "name": "Magical Athlete: Second Wind"
+      },
+      {
+        "id": "453526",
+        "rank": 22,
+        "name": "Got Five!"
+      },
+      {
+        "id": "465669",
+        "rank": 23,
+        "name": "Drillers"
+      },
+      {
+        "id": "316554",
+        "rank": 24,
+        "name": "Dune: Imperium"
+      },
+      {
+        "id": "224517",
+        "rank": 25,
+        "name": "Brass: Birmingham"
+      },
+      {
+        "id": "367966",
+        "rank": 26,
+        "name": "Endeavor: Deep Sea"
+      },
+      {
+        "id": "366013",
+        "rank": 27,
+        "name": "Heat: Pedal to the Metal"
+      },
+      {
+        "id": "162886",
+        "rank": 28,
+        "name": "Spirit Island"
+      },
+      {
+        "id": "456440",
+        "rank": 29,
+        "name": "Cozy Stickerville"
+      },
+      {
+        "id": "266192",
+        "rank": 30,
+        "name": "Wingspan"
+      },
+      {
+        "id": "237182",
+        "rank": 31,
+        "name": "Root"
+      },
+      {
+        "id": "312484",
+        "rank": 32,
+        "name": "Lost Ruins of Arnak"
+      },
+      {
+        "id": "434367",
+        "rank": 33,
+        "name": "Nippon: Zaibatsu"
+      },
+      {
+        "id": "356080",
+        "rank": 34,
+        "name": "The Elder Scrolls: Betrayal of the Second Era"
+      },
+      {
+        "id": "413246",
+        "rank": 35,
+        "name": "Bomb Busters"
+      },
+      {
+        "id": "420087",
+        "rank": 36,
+        "name": "Flip 7"
+      },
+      {
+        "id": "167791",
+        "rank": 37,
+        "name": "Terraforming Mars"
+      },
+      {
+        "id": "371942",
+        "rank": 38,
+        "name": "The White Castle"
+      },
+      {
+        "id": "367150",
+        "rank": 39,
+        "name": "Dune: War for Arrakis"
+      },
+      {
+        "id": "375459",
+        "rank": 40,
+        "name": "Speakeasy"
+      },
+      {
+        "id": "424981",
+        "rank": 41,
+        "name": "Eternal Decks"
+      },
+      {
+        "id": "462945",
+        "rank": 42,
+        "name": "Dino Racer"
+      },
+      {
+        "id": "462941",
+        "rank": 43,
+        "name": "Entropy"
+      },
+      {
+        "id": "359871",
+        "rank": 44,
+        "name": "Arcs"
+      },
+      {
+        "id": "199792",
+        "rank": 45,
+        "name": "Everdell"
+      },
+      {
+        "id": "479457",
+        "rank": 46,
+        "name": "Braided Skies"
+      },
+      {
+        "id": "358661",
+        "rank": 47,
+        "name": "Andromeda's Edge"
+      },
+      {
+        "id": "474888",
+        "rank": 48,
+        "name": "The Book Women"
+      },
+      {
+        "id": "470190",
+        "rank": 49,
+        "name": "Questline"
+      },
+      {
+        "id": "421006",
+        "rank": 50,
+        "name": "The Lord of the Rings: Duel for Middle-earth"
+      }
+    ]
   }
 ]
