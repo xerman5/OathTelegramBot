@@ -422,8 +422,8 @@ instrumentos sintéticos propios según el programa General MIDI de cada pista.
 En Actions la edición con vídeo tarda unos 7 minutos; si Gemini está saturado (503 y
 tiempos agotados, como el 14/12/2026), los reintentos la alargan a unos 20. El resumen es la única llamada
 imprescindible: si fallan por saturación todos los modelos, como el 23/12/2026, el script repite la ronda cada
-5 minutos durante un máximo de unos 45 (`GEMINI_PATIENCE`) antes de rendirse; el workflow admite 90. Si aun así
-falla, no se envía nada ni cambia el historial, y basta con relanzar la ejecución. El workflow instala `ffmpeg` y la
+5 minutos mientras no pasen 45 (`GEMINI_PATIENCE`); el workflow admite 90. Si aun así falla, no se envía nada ni
+cambia el historial: se relanza desde Actions con «Run workflow», desmarcando la vista previa. El workflow instala `ffmpeg` y la
 tipografía (`fonts-urw-base35`); Chrome ya viene en el runner. Cada captura de Chrome y cada paso de ffmpeg tienen un
 límite de tiempo. Si falla el guion, el montaje o el envío, la edición sale como siempre: texto y álbum. Las
 fotos del vídeo se guardan en el historial para no repetirlas. El vídeo se activa

@@ -1,6 +1,6 @@
 # Estado y continuidad del proyecto
 
-Última revisión: **17 de diciembre de 2026**. Este documento resume el estado
+Última revisión: **23 de diciembre de 2026**. Este documento resume el estado
 observado en la copia de trabajo; no certifica la ejecución remota de Actions.
 Actualizarlo cuando cambien el alcance, los datos o las decisiones del usuario.
 
@@ -107,6 +107,14 @@ quedaron dos problemas abiertos:
   hoy. Ese mismo día las Crónicas no salieron: el cambio a las 04:07 UTC se subió a
   las 10:42 UTC, ya pasada la hora nueva, y GitHub descartó la ejecución pendiente
   del horario antiguo. Se lanzó a mano el jueves 17/12 a las 09:45 UTC.
+- **Incidencia del 23/12/2026.** La edición programada de las Crónicas empezó a las
+  11:20 UTC (7 horas tarde) y falló: los tres modelos de Gemini estaban saturados (503)
+  y el script se rindió a los 4 minutos, sin enviar nada ni tocar el historial. Desde
+  ese día el resumen, la única llamada sin la que no hay edición, repite la ronda de
+  modelos cada 5 minutos mientras no pasen 45 (`GEMINI_PATIENCE`), y el workflow
+  admite 90 minutos en lugar de 30. Se relanzó a mano a las 11:29 UTC con el arreglo.
+  En la ejecución fallida, las tres fuentes de Shut Up & Sit Down y la de Chris Farrell
+  dieron error 403; si se repite, hay que buscarles otra vía.
 
 ## Estado por área
 
