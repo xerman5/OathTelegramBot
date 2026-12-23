@@ -309,6 +309,42 @@ class DigestTests(unittest.TestCase):
         self.assertEqual(models, ["gemini-3.8-flash", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"])
         self.assertEqual(sleep.call_count, 1)
 
+    def test_gemini_waits_out_saturation_only_for_the_summary(self):
+        items = [self.news(self.official, "Oath news", "https://example.test/a")]
+        busy = digest.urllib.error.HTTPError("https://example.test", 503, "busy", {}, None)
+        forbidden = digest.urllib.error.HTTPError("https://example.test", 403, "forbidden", {}, None)
+        answer = {"candidates": [{"content": {"parts": [{"text": json.dumps(
+            {"cronica": "C", "destacadas": [{"id": 0, "titular": "T"}], "mesa": []})}]}}]}
+        clock = [0.0]
+
+        def advance(seconds):
+            clock[0] += seconds
+
+        with (
+            patch.object(digest.time, "monotonic", side_effect=lambda: clock[0]),
+            patch.object(digest.time, "sleep", side_effect=advance) as sleep,
+        ):
+            # Una ronda entera saturada, como el 23/12/2026: espera y la siguiente responde.
+            with patch.object(digest, "post_json", side_effect=[busy] * 6 + [answer]):
+                featured, _, _, _ = digest.summarize_with_gemini(items, [], "key")
+            self.assertEqual(featured, [(0, "T")])
+            self.assertIn(digest.GEMINI_ROUND_DELAY, [call.args[0] for call in sleep.call_args_list])
+
+            # La saturación que no cede se corta dentro del margen.
+            clock[0] = 0.0
+            with patch.object(digest, "post_json", side_effect=busy) as post, self.assertRaises(RuntimeError):
+                digest.summarize_with_gemini(items, [], "key")
+            self.assertGreater(post.call_count, 6)
+            self.assertLessEqual(clock[0], digest.GEMINI_PATIENCE + digest.GEMINI_ROUND_DELAY)
+
+            # Un error definitivo (clave rechazada) no espera, y las llamadas prescindibles tampoco.
+            with patch.object(digest, "post_json", side_effect=forbidden) as post, self.assertRaises(RuntimeError):
+                digest.summarize_with_gemini(items, [], "key")
+            self.assertEqual(post.call_count, 3)
+            with patch.object(digest, "post_json", side_effect=busy) as post, self.assertRaises(RuntimeError):
+                digest.call_gemini("key", "prompt", {}, dict, "las fotos")
+            self.assertEqual(post.call_count, 6)
+
     def test_photos_come_from_bluesky_embeds_and_bgg_images(self):
         embed = {"$type": "app.bsky.embed.recordWithMedia#view", "media": {"images": [
             {"thumb": "https://cdn.test/t1", "fullsize": "https://cdn.test/f1", "alt": "Booth <2263>"},

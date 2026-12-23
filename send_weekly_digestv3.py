@@ -47,6 +47,9 @@ EXTRA_SECTION = "Desde el grupo"
 GEMINI_MODELS = ("gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite")
 GEMINI_ATTEMPTS = 2  # Por modelo, ante saturación (429/5xx) o tiempo agotado
 GEMINI_RETRY_DELAY = 30  # Segundos
+# Sin el resumen no hay edición: si todos los modelos están saturados, se repite la ronda durante este margen.
+GEMINI_PATIENCE = 45 * 60  # Segundos; el workflow debe dar tiempo a esto y al vídeo
+GEMINI_ROUND_DELAY = 5 * 60  # Segundos entre rondas
 TRANSIENT_HTTP = {429, 500, 502, 503, 504}
 BSKY_API = "https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed"
 # La búsqueda sin cuenta solo responde en el AppView principal (public.api devuelve 403).
@@ -644,34 +647,45 @@ def summarize_with_gemini(items: list[NewsItem], history: list[dict], api_key: s
             }},
         },
     }
-    return call_gemini(api_key, prompt, schema, lambda response: validate_selection(items, response), "el resumen")
+    return call_gemini(api_key, prompt, schema, lambda response: validate_selection(items, response), "el resumen",
+                       patience=GEMINI_PATIENCE)
 
 
-def call_gemini(api_key: str, prompt: str | list[dict], schema: dict, parse, label: str):
+def call_gemini(api_key: str, prompt: str | list[dict], schema: dict, parse, label: str, patience: float = 0):
     """Pide JSON a Gemini con reintentos ante saturación y modelos de respaldo.
 
-    prompt puede ser texto o una lista de partes (texto e imágenes en línea).
+    prompt puede ser texto o una lista de partes (texto e imágenes en línea). Con patience (segundos),
+    si la saturación tumba todos los modelos se espera y se vuelve a empezar hasta agotar ese margen.
     """
     payload = {
         "contents": [{"parts": [{"text": prompt}] if isinstance(prompt, str) else prompt}],
         "generationConfig": {"responseMimeType": "application/json", "responseJsonSchema": schema},
     }
-    for model in GEMINI_MODELS:
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-        for attempt in range(1, GEMINI_ATTEMPTS + 1):
-            try:
-                result = post_json(url, payload, {"x-goog-api-key": api_key})
-                parts = result["candidates"][0]["content"]["parts"]
-                response = json.loads("".join(part.get("text", "") for part in parts if not part.get("thought")))
-                return parse(response)
-            except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError) as error:
-                # Solo el tipo y el código HTTP: el error podría incluir la URL o la respuesta.
-                code = getattr(error, "code", "")
-                log.warning("Falló %s con %s, intento %s (%s %s).", label, model, attempt, type(error).__name__, code)
-                if attempt == GEMINI_ATTEMPTS or not (code in TRANSIENT_HTTP or isinstance(error, TimeoutError)):
-                    break
-                time.sleep(GEMINI_RETRY_DELAY)
-    raise RuntimeError(f"Gemini no devolvió {label}.")
+    deadline = time.monotonic() + patience
+    while True:
+        saturated = False
+        for model in GEMINI_MODELS:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+            for attempt in range(1, GEMINI_ATTEMPTS + 1):
+                try:
+                    result = post_json(url, payload, {"x-goog-api-key": api_key})
+                    parts = result["candidates"][0]["content"]["parts"]
+                    response = json.loads("".join(part.get("text", "") for part in parts if not part.get("thought")))
+                    return parse(response)
+                except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError) as error:
+                    # Solo el tipo y el código HTTP: el error podría incluir la URL o la respuesta.
+                    code = getattr(error, "code", "")
+                    log.warning("Falló %s con %s, intento %s (%s %s).", label, model, attempt, type(error).__name__, code)
+                    transient = code in TRANSIENT_HTTP or isinstance(error, TimeoutError)
+                    saturated = saturated or transient
+                    if attempt == GEMINI_ATTEMPTS or not transient:
+                        break
+                    time.sleep(GEMINI_RETRY_DELAY)
+        # Otra ronda solo tiene sentido ante saturación, y si cabe antes del límite.
+        if not saturated or time.monotonic() + GEMINI_ROUND_DELAY >= deadline:
+            raise RuntimeError(f"Gemini no devolvió {label}.")
+        log.info("Gemini saturado: nueva ronda para %s en %s minutos.", label, GEMINI_ROUND_DELAY // 60)
+        time.sleep(GEMINI_ROUND_DELAY)
 
 
 def validate_selection(items: list[NewsItem], response: dict) -> tuple[list[tuple[int, str]], list[tuple[int, str]], str, dict[int, str]]:

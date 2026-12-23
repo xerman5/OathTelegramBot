@@ -28,7 +28,8 @@ concurrency:
 jobs:
   send-digest:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Hasta 45 minutos esperando a Gemini si está saturado (GEMINI_PATIENCE), más el vídeo.
+    timeout-minutes: 90
     permissions:
       contents: write
 
