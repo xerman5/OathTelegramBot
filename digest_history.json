@@ -968,5 +968,495 @@
         "name": "The Lord of the Rings: Duel for Middle-earth"
       }
     ]
+  },
+  {
+    "cutoff": "2026-12-30T04:07:00+00:00",
+    "items": [
+      {
+        "section": "grupo",
+        "title": "El juego ya está llegando a la mayoría de personas del grupo de Telegram.",
+        "link": "",
+        "summary": "El juego ya está llegando a la mayoría de personas del grupo de Telegram. Aunque cuidado: varias personas han recibido los libros rojos con desperfectos. Buried Giant ha asegurado que reemplazará los dañados si se les contacta por email."
+      },
+      {
+        "section": "radar",
+        "title": "As I said deep in another thread today. Rip ( open the pages ) and tear ( through the text ). Let's see what this is about. @sunzenaut.bsky.social",
+        "link": "https://bsky.app/profile/did:plc:w6qnoy2rsxrwod74vvyhdh6f/post/3n5qzxhbivc2k",
+        "summary": "Mork Dod – Lectura de Patrick Leder"
+      },
+      {
+        "section": "radar",
+        "title": "The real holiday miracle is unwrapping proof that your family reads your posts.",
+        "link": "https://bsky.app/profile/did:plc:7jtratos4io2lxlt3tb4kv73/post/3n5loy5wtqc24",
+        "summary": "Leder Games – Camiseta Elder Mages"
+      },
+      {
+        "section": "radar",
+        "title": "During the holiday break we took the meeples on a field trip to visit the Twin Cities filming locations of a holiday favorite! (Watch until the end.)",
+        "link": "https://bsky.app/profile/did:plc:7jtratos4io2lxlt3tb4kv73/post/3n5tqpxik222e",
+        "summary": "Leder Games – Excursión de meeples"
+      },
+      {
+        "section": "bgg",
+        "title": "Oath: New Foundations · General: Does anybody ever do the Forge action?",
+        "link": "https://boardgamegeek.com/thread/3818328",
+        "summary": "Utilidad de la acción Forjar en Oath"
+      },
+      {
+        "section": "bgg",
+        "title": "Oath: New Foundations · Rules: Does anyone have experience with the new NF table talk rules?",
+        "link": "https://boardgamegeek.com/thread/3810404",
+        "summary": "Reglas de conversación en mesa en Oath"
+      },
+      {
+        "section": "creator",
+        "title": "Cole Wehrle on why they formed Buried Giant: \"We all realized we wanted to keep working together\"",
+        "link": "https://www.youtube.com/watch?v=ozhsTh3V1NY",
+        "summary": "Oath – Entrevista sobre Buried Giant – GAMINGTREND",
+        "origin": "youtube_api"
+      },
+      {
+        "section": "creator",
+        "title": "MOLLY HOUSE @asmodee_br",
+        "link": "https://www.youtube.com/watch?v=5PG3M-Hj4MY",
+        "summary": "Molly House – Lanzamiento en Brasil – Tribunal dos Jogos",
+        "origin": "youtube_api"
+      },
+      {
+        "section": "mesa",
+        "title": "Android: Netrunner | Shelfside Review (Original Core Set)",
+        "link": "https://www.youtube.com/watch?v=APiP_L03o4Y",
+        "summary": "Android Netrunner – Reseña de la caja base – Shelfside"
+      },
+      {
+        "section": "creator",
+        "title": "Kazanmak için en yozlaşmış olman gereken masa oyunu: John Company",
+        "link": "https://www.youtube.com/watch?v=PiAKrOIJJIo",
+        "summary": "John Company 2E – Análisis de mecánicas – Oyunun Seyri",
+        "origin": "youtube_api"
+      },
+      {
+        "section": "creator",
+        "title": "Quick Peaks – Greylune, Bloom Kingdom, Lodge: Hospitality expansion, Dragon Overload, Oath: New Foundations",
+        "link": "https://www.meeplemountain.com/articles/quick-peaks-december-25-2026/",
+        "summary": "Oath New Foundations – Mención – Meeple Mountain"
+      },
+      {
+        "section": "bgg",
+        "title": "File: Molly House:: Molly House - Resumen de reglas 1.0",
+        "link": "https://boardgamegeek.com/filepage/334220/molly-house-resumen-de-reglas-10",
+        "summary": "Resumen de reglas en español de Molly House disponible en los archivos de BGG"
+      },
+      {
+        "section": "creator",
+        "title": "Cómo jugar Root completo | Tutorial de todas las facciones explicado fácil",
+        "link": "https://www.youtube.com/watch?v=FIVS7y3t2D8",
+        "summary": "Tutorial completo de Root y de sus facciones base en el canal Tejuino Games",
+        "origin": "youtube_api"
+      },
+      {
+        "section": "bgg",
+        "title": "Oath: New Foundations · General: New foundations solo mode?",
+        "link": "https://boardgamegeek.com/thread/3818271",
+        "summary": "Se debatió el funcionamiento del modo en solitario en Oath: New Foundations"
+      },
+      {
+        "section": "bgg",
+        "title": "Oath: New Foundations · Rules: Sunken isles",
+        "link": "https://boardgamegeek.com/thread/3818184",
+        "summary": "Se debatió si las Islas Hundidas pueden ser gobernadas en Oath"
+      },
+      {
+        "section": "mesa",
+        "title": "Asmodee Conecta - Diciembre 2026",
+        "link": "https://www.youtube.com/watch?v=iLaaukafigg",
+        "summary": "Novedades de Asmodee de diciembre en AP"
+      },
+      {
+        "section": "mesa",
+        "title": "Crónicas Jugonas: Semana 52 del 2026 (21/12 – 27/12)",
+        "link": "https://misutmeeple.com/2026/12/cronicas-jugonas-semana-52-del-2026-21-12-27-12/",
+        "summary": "Crónicas Jugonas de la semana 52 en Misut Meeple"
+      },
+      {
+        "section": "mesa",
+        "title": "This Tiny Box is our Board Game of the Year",
+        "link": "https://www.youtube.com/watch?v=SsTqVhAbACs",
+        "summary": "Juego del año de No Pun Included"
+      },
+      {
+        "section": "mesa",
+        "title": "Dale Yu: Review of Mazescape: Versalles",
+        "link": "https://opinionatedgamers.com/2026/12/29/dale-yu-review-of-mazescape-versalles/",
+        "summary": "Reseña de Mazescape: Versalles de Dale Yu"
+      },
+      {
+        "section": "video",
+        "title": "Patrick Leder en Bluesky",
+        "link": "https://bsky.app/profile/did:plc:w6qnoy2rsxrwod74vvyhdh6f/post/3n5qzxhbivc2k",
+        "photo": "https://cdn.bsky.app/img/feed_fullsize/plain/did:plc:w6qnoy2rsxrwod74vvyhdh6f/bafkreidrp2ymifsc6vq6xtigyxxaj7qizdmyng3l64h5gcqyuotg3c7jty"
+      },
+      {
+        "section": "video",
+        "title": "Leder Games en Bluesky",
+        "link": "https://bsky.app/profile/did:plc:7jtratos4io2lxlt3tb4kv73/post/3n5loy5wtqc24",
+        "photo": "https://cdn.bsky.app/img/feed_fullsize/plain/did:plc:7jtratos4io2lxlt3tb4kv73/bafkreibtkz6yn2vmdqm7erahfg7gdt6xi4jn4h6cpio7hgfasrtt6bojje"
+      },
+      {
+        "section": "video",
+        "title": "GAMINGTREND Tabletop en YouTube",
+        "link": "https://www.youtube.com/watch?v=ozhsTh3V1NY",
+        "photo": "https://i.ytimg.com/vi/ozhsTh3V1NY/maxresdefault.jpg"
+      },
+      {
+        "section": "video",
+        "title": "Nick - Tribunal dos Jogos en YouTube",
+        "link": "https://www.youtube.com/watch?v=5PG3M-Hj4MY",
+        "photo": "https://i.ytimg.com/vi/5PG3M-Hj4MY/maxresdefault.jpg"
+      },
+      {
+        "section": "video",
+        "title": "Shelfside en YouTube",
+        "link": "https://www.youtube.com/watch?v=APiP_L03o4Y",
+        "photo": "https://i.ytimg.com/vi/APiP_L03o4Y/maxresdefault.jpg"
+      },
+      {
+        "section": "video",
+        "title": "Fasih Sayın | Oyunun Seyri en YouTube",
+        "link": "https://www.youtube.com/watch?v=PiAKrOIJJIo",
+        "photo": "https://i.ytimg.com/vi/PiAKrOIJJIo/maxresdefault.jpg"
+      },
+      {
+        "section": "video",
+        "title": "@spookybanjo en Bluesky",
+        "link": "https://bsky.app/profile/did:plc:tktqr5vkfruyafcdor5bd657/post/3n5ocmqmcts26",
+        "photo": "https://cdn.bsky.app/img/feed_fullsize/plain/did:plc:tktqr5vkfruyafcdor5bd657/bafkreie4rhpabojbqbfbu2g5qdk5utgvxd2wg5wgngtp2ez5ucowxliyei"
+      },
+      {
+        "section": "video",
+        "title": "@stormofsteel en Bluesky",
+        "link": "https://bsky.app/profile/did:plc:ydtoc244fczz5tov5scehnxw/post/3n5drz5v62s2p",
+        "photo": "https://cdn.bsky.app/img/feed_fullsize/plain/did:plc:ydtoc244fczz5tov5scehnxw/bafkreiakhuo5qjgb52ukfac7tls6jmrcnrgbkhyczmcgsxex2r4jwn3xxe"
+      },
+      {
+        "section": "video",
+        "title": "@stormofsteel en Bluesky",
+        "link": "https://bsky.app/profile/did:plc:ydtoc244fczz5tov5scehnxw/post/3n5drz5v62s2p",
+        "photo": "https://cdn.bsky.app/img/feed_fullsize/plain/did:plc:ydtoc244fczz5tov5scehnxw/bafkreihbqly7pex25edjwypkmzzjk7ukhvsemm2ccehb4pfseoajqhf4we"
+      },
+      {
+        "section": "video",
+        "title": "@thegamebard en Bluesky",
+        "link": "https://bsky.app/profile/did:plc:qrwgnlljry6sdgunqw5mtqov/post/3n5lvudttoz27",
+        "photo": "https://cdn.bsky.app/img/feed_fullsize/plain/did:plc:qrwgnlljry6sdgunqw5mtqov/bafkreihawpxdvyd5okwxpmocbwpouarjh3gyereih3elilftw4a5nfqu5i"
+      },
+      {
+        "section": "video",
+        "title": "@huddyrx en Bluesky",
+        "link": "https://bsky.app/profile/did:plc:6h3lcpn5r62ofvoxxdoljgyb/post/3n5rj2gyuuc2z",
+        "photo": "https://cdn.bsky.app/img/feed_fullsize/plain/did:plc:6h3lcpn5r62ofvoxxdoljgyb/bafkreiabqmos2b5dg2jmdb4sqz6b6zzn27omz67wukp3jq7mvstcnt4jze"
+      },
+      {
+        "section": "video",
+        "title": "@dave-morse en Bluesky",
+        "link": "https://bsky.app/profile/did:plc:f2o5w4nxtmmv3ffatpkue3ct/post/3n5nvkxogr22u",
+        "photo": "https://cdn.bsky.app/img/feed_fullsize/plain/did:plc:f2o5w4nxtmmv3ffatpkue3ct/bafkreibc5o3jh4o57f6u4z5yfkg3mgwkwyvgfgeogn7gv353ljscjocbku"
+      },
+      {
+        "section": "video",
+        "title": "@jigsawhc en Bluesky",
+        "link": "https://bsky.app/profile/did:plc:eljpobafgx6oftbo3ur7vib5/post/3n5p7so3s722t",
+        "photo": "https://cdn.bsky.app/img/feed_fullsize/plain/did:plc:eljpobafgx6oftbo3ur7vib5/bafkreidp7ldx6rebo6t73qlzjiipayxcvibna552umqi2tz55vxgrbhbpi"
+      },
+      {
+        "section": "video",
+        "title": "@moschops en Bluesky",
+        "link": "https://bsky.app/profile/did:plc:vq7yxrqf2ueb42r3jvhrezqq/post/3n5o3fkurls2l",
+        "photo": "https://cdn.bsky.app/img/feed_fullsize/plain/did:plc:vq7yxrqf2ueb42r3jvhrezqq/bafkreie7evl77rywl7wi5xs4otoduy64rynjd7qitektv6zfqvzxza5lui"
+      },
+      {
+        "section": "video",
+        "title": "@jimthebelmont en Bluesky",
+        "link": "https://bsky.app/profile/did:plc:yghhibonvmxgzmrj3rjvqvhw/post/3n5o47etrlk2x",
+        "photo": "https://cdn.bsky.app/img/feed_fullsize/plain/did:plc:yghhibonvmxgzmrj3rjvqvhw/bafkreia6ja7ocf3i3s3uyawad4z276v2got3ngxtyk7ccdbtgnr5enpc6y"
+      },
+      {
+        "section": "video",
+        "title": "@mandashafer en Bluesky",
+        "link": "https://bsky.app/profile/did:plc:yfozvba3cs4ljmlg7jzbehr6/post/3n5txcnjdzk26",
+        "photo": "https://cdn.bsky.app/img/feed_fullsize/plain/did:plc:yfozvba3cs4ljmlg7jzbehr6/bafkreie7ips5bvmdaaeo2udp7ztl36dtes6o7ybsd2ukrqwzo5goyy34bi"
+      },
+      {
+        "section": "video",
+        "title": "@huddyrx en Bluesky",
+        "link": "https://bsky.app/profile/did:plc:6h3lcpn5r62ofvoxxdoljgyb/post/3n5rj2gyuuc2z",
+        "photo": "https://cdn.bsky.app/img/feed_fullsize/plain/did:plc:6h3lcpn5r62ofvoxxdoljgyb/bafkreigx33qsivczsq2ce33wxwk5az24zi7huxeibm6nnnhcf4kkci33hu"
+      },
+      {
+        "section": "video",
+        "title": "BoardGameGeek",
+        "link": "https://boardgamegeek.com/boardgame/420719",
+        "photo": "https://cf.geekdo-images.com/sUtiSwQJR9YaAXH7r7HlGA__original/img/kcwuofpoyWDsNBNXluP5GmN4-OM=/0x0/filters:format(png)/pic9861471.png"
+      },
+      {
+        "section": "video",
+        "title": "BoardGameGeek",
+        "link": "https://boardgamegeek.com/boardgame/420719",
+        "photo": "https://cf.geekdo-images.com/sUtiSwQJR9YaAXH7r7HlGA__original/img/kcwuofpoyWDsNBNXluP5GmN4-OM=/0x0/filters:format(png)/pic9861471.png"
+      }
+    ],
+    "cronica": "Oath ya está llegando a la mayoría de integrantes de nuestro grupo de Telegram, aunque conviene revisar los libros rojos por posibles desperfectos que Buried Giant Studios reemplazará por correo. Además, Cole Wehrle explicó en GAMINGTREND las razones tras la fundación del estudio. En los foros de BGG se ha debatido intensamente sobre New Foundations, analizando el modo en solitario, las reglas de conversación y la acción de Forjar. Por último, en YouTube el canal Tejuino Games lanzó una guía completa sobre Root.",
+    "hotness": [
+      {
+        "id": "472822",
+        "rank": 1,
+        "name": "Dune: Imperium – Conspiracy"
+      },
+      {
+        "id": "428284",
+        "rank": 2,
+        "name": "Here Lies"
+      },
+      {
+        "id": "454103",
+        "rank": 3,
+        "name": "Magical Athlete"
+      },
+      {
+        "id": "473897",
+        "rank": 4,
+        "name": "Kingdom Come: Deliverance – The Board Game"
+      },
+      {
+        "id": "339753",
+        "rank": 5,
+        "name": "Évora"
+      },
+      {
+        "id": "404883",
+        "rank": 6,
+        "name": "Lairs"
+      },
+      {
+        "id": "456213",
+        "rank": 7,
+        "name": "Radiance"
+      },
+      {
+        "id": "459928",
+        "rank": 8,
+        "name": "Dungeon Crawler Carl: Unstoppable"
+      },
+      {
+        "id": "397598",
+        "rank": 9,
+        "name": "Dune: Imperium – Uprising"
+      },
+      {
+        "id": "436217",
+        "rank": 10,
+        "name": "The Lord of the Rings: Fate of the Fellowship"
+      },
+      {
+        "id": "414317",
+        "rank": 11,
+        "name": "Harmonies"
+      },
+      {
+        "id": "418059",
+        "rank": 12,
+        "name": "SETI: Search for Extraterrestrial Intelligence"
+      },
+      {
+        "id": "357873",
+        "rank": 13,
+        "name": "The Old King's Crown"
+      },
+      {
+        "id": "473508",
+        "rank": 14,
+        "name": "Wingspan Pocket"
+      },
+      {
+        "id": "342942",
+        "rank": 15,
+        "name": "Ark Nova"
+      },
+      {
+        "id": "469383",
+        "rank": 16,
+        "name": "Greenwood"
+      },
+      {
+        "id": "316554",
+        "rank": 17,
+        "name": "Dune: Imperium"
+      },
+      {
+        "id": "482837",
+        "rank": 18,
+        "name": "Magical Athlete: Second Wind"
+      },
+      {
+        "id": "456236",
+        "rank": 19,
+        "name": "Queen Alice"
+      },
+      {
+        "id": "224517",
+        "rank": 20,
+        "name": "Brass: Birmingham"
+      },
+      {
+        "id": "367966",
+        "rank": 21,
+        "name": "Endeavor: Deep Sea"
+      },
+      {
+        "id": "366013",
+        "rank": 22,
+        "name": "Heat: Pedal to the Metal"
+      },
+      {
+        "id": "237182",
+        "rank": 23,
+        "name": "Root"
+      },
+      {
+        "id": "162886",
+        "rank": 24,
+        "name": "Spirit Island"
+      },
+      {
+        "id": "266192",
+        "rank": 25,
+        "name": "Wingspan"
+      },
+      {
+        "id": "312484",
+        "rank": 26,
+        "name": "Lost Ruins of Arnak"
+      },
+      {
+        "id": "167791",
+        "rank": 27,
+        "name": "Terraforming Mars"
+      },
+      {
+        "id": "324711",
+        "rank": 28,
+        "name": "Schadenfreude"
+      },
+      {
+        "id": "420087",
+        "rank": 29,
+        "name": "Flip 7"
+      },
+      {
+        "id": "413246",
+        "rank": 30,
+        "name": "Bomb Busters"
+      },
+      {
+        "id": "465669",
+        "rank": 31,
+        "name": "Drillers"
+      },
+      {
+        "id": "358661",
+        "rank": 32,
+        "name": "Andromeda's Edge"
+      },
+      {
+        "id": "425549",
+        "rank": 33,
+        "name": "Moon Colony Bloodbath"
+      },
+      {
+        "id": "375459",
+        "rank": 34,
+        "name": "Speakeasy"
+      },
+      {
+        "id": "356080",
+        "rank": 35,
+        "name": "The Elder Scrolls: Betrayal of the Second Era"
+      },
+      {
+        "id": "424981",
+        "rank": 36,
+        "name": "Eternal Decks"
+      },
+      {
+        "id": "338960",
+        "rank": 37,
+        "name": "Slay the Spire: The Board Game"
+      },
+      {
+        "id": "421006",
+        "rank": 38,
+        "name": "The Lord of the Rings: Duel for Middle-earth"
+      },
+      {
+        "id": "428280",
+        "rank": 39,
+        "name": "Final Titan"
+      },
+      {
+        "id": "371942",
+        "rank": 40,
+        "name": "The White Castle"
+      },
+      {
+        "id": "199792",
+        "rank": 41,
+        "name": "Everdell"
+      },
+      {
+        "id": "456440",
+        "rank": 42,
+        "name": "Cozy Stickerville"
+      },
+      {
+        "id": "295947",
+        "rank": 43,
+        "name": "Cascadia"
+      },
+      {
+        "id": "359871",
+        "rank": 44,
+        "name": "Arcs"
+      },
+      {
+        "id": "453526",
+        "rank": 45,
+        "name": "Got Five!"
+      },
+      {
+        "id": "169786",
+        "rank": 46,
+        "name": "Scythe"
+      },
+      {
+        "id": "391163",
+        "rank": 47,
+        "name": "Forest Shuffle"
+      },
+      {
+        "id": "446497",
+        "rank": 48,
+        "name": "Hot Streak"
+      },
+      {
+        "id": "373106",
+        "rank": 49,
+        "name": "Sky Team"
+      },
+      {
+        "id": "230802",
+        "rank": 50,
+        "name": "Azul"
+      }
+    ]
   }
 ]
