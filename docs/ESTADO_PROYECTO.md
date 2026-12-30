@@ -1,6 +1,6 @@
 # Estado y continuidad del proyecto
 
-Última revisión: **23 de diciembre de 2026**. Este documento resume el estado
+Última revisión: **30 de diciembre de 2026**. Este documento resume el estado
 observado en la copia de trabajo; no certifica la ejecución remota de Actions.
 Actualizarlo cuando cambien el alcance, los datos o las decisiones del usuario.
 
@@ -97,10 +97,9 @@ quedaron dos problemas abiertos:
   volviera a entrar después. La detección funciona.
 - **Retrasos del cron de GitHub.** En 18 horas solo hubo una ejecución programada.
   El cron pasó a los minutos 13 y 43, lo que reduce el problema pero no lo resuelve.
-  Para más adelante queda decidir entre un disparador externo (p. ej. cron-job.org
-  lanzando `workflow_dispatch` con un token limitado a «Actions: write» en este
-  repo), un webhook siempre encendido o dejarlo así (Telegram guarda las altas 24
-  horas).
+  Del 16 al 29/12 el saludo se ejecutó entre 3 y 6 veces al día de las 48 previstas.
+  El 30/12 se eligió cron-job.org como disparador externo; ver
+  [Siguiente paso](#siguiente-paso-disparador-externo-cron-joborg).
 - **Incidencias del 16/12/2026.** La carta del 15 llegó con unas 20 horas de retraso
   (02:43 UTC del 16) y eligió la carta del 16; la ejecución del 16 (17:42 UTC) la
   repitió. Desde el 17/12 el script no envía si `history.json` ya tiene la fecha de
@@ -114,7 +113,17 @@ quedaron dos problemas abiertos:
   modelos cada 5 minutos mientras no pasen 45 (`GEMINI_PATIENCE`), y el workflow
   admite 90 minutos en lugar de 30. Se relanzó a mano a las 11:29 UTC con el arreglo.
   En la ejecución fallida, las tres fuentes de Shut Up & Sit Down y la de Chris Farrell
-  dieron error 403; si se repite, hay que buscarles otra vía.
+  dieron error 403 (ver la incidencia del 30/12).
+- **Incidencia del 30/12/2026.** A las 09:58 UTC la edición programada (04:07) seguía
+  sin arrancar. Antes, a las 04:50 UTC, se había usado «Re-run» sobre la ejecución del
+  23/12 y se abortó: un «Re-run» usa el commit de entonces, con el código y el historial
+  viejos. Para publicar a mano hay que usar **Run workflow**, nunca «Re-run». Se lanzó
+  así a las 09:58 UTC y salió a las 10:26 (28 minutos por la saturación de Gemini; la
+  espera del 23/12 funcionó), con vídeo, 38 enlaces y sin duplicados.
+  Los 403 de Shut Up & Sit Down (3 fuentes web) y Chris Farrell se repiten solo desde
+  Actions; desde el Mac responden bien. Probablemente Cloudflare filtra los centros de
+  datos. No impiden publicar, y los vídeos de Shut Up & Sit Down llegan por YouTube. Se
+  recomendó no volver a usar un proxy; la vía limpia sería pedirles permiso.
 
 ## Estado por área
 
@@ -212,6 +221,39 @@ fotogramas. Cuatro archivos corresponden a tres vídeos: las dos transcripciones
 del primero son idénticas. Los candidatos de títulos siguen distinguidos de
 equivalencias comprobadas; Exploradores corresponde en el ejemplo a Scouts,
 no a Outriders.
+
+## Siguiente paso: disparador externo (cron-job.org)
+
+**Punto de partida de la próxima sesión (parado el 30/12/2026).** Todavía no hay nada
+configurado. El usuario no ha usado nunca cron-job.org y necesita guía paso a paso.
+El cron de GitHub se mantiene como respaldo.
+
+1. **Antes de activar la carta y las Crónicas:** proponer al usuario que el checkout de
+   `daily_card.yml` y `weekly_digest.yml` lea siempre la punta de la rama
+   (`ref: ${{ github.ref_name }}`). Sin eso, una ejecución encolada mientras otra publica
+   usaría el historial anterior y podría duplicar el envío. No está aprobado ni hecho.
+2. **Token de GitHub (usuario):** de tipo *fine-grained*, solo para este repositorio, con
+   «Actions: Read and write» y un año de caducidad. Se pega en cron-job.org; nunca en el
+   repositorio ni en el chat. Anotar aquí la fecha de caducidad.
+3. **Cuenta en cron-job.org (usuario):** con verificación en dos pasos y zona horaria
+   Europe/Madrid.
+4. **Tres tareas** `POST` a
+   `https://api.github.com/repos/xerman5/OathTelegramBot/actions/workflows/<archivo>/dispatches`,
+   con aviso si fallan y las cabeceras `Authorization: Bearer <token>`,
+   `Accept: application/vnd.github+json` y `Content-Type: application/json`:
+
+   | Tarea | Archivo | Hora de España | Cuerpo |
+   |---|---|---|---|
+   | Bienvenida | `welcome.yml` | minutos 13 y 43 de cada hora | `{"ref":"main"}` |
+   | Carta del día | `daily_card.yml` | 08:00 (propuesta, sin confirmar) | `{"ref":"main"}` |
+   | Crónicas | `weekly_digest.yml` | miércoles 06:10 | `{"ref":"main","inputs":{"preview":"false","test_send":"false"}}` |
+
+   Las Crónicas no deben lanzarse antes de las 06:07: en verano la edición se cierra a
+   esa hora y saldría la de la semana anterior o nada.
+5. **Prueba:** empezar por la Bienvenida con «Test run» (200 o 204 es correcto) y comprobar
+   que la ejecución aparece en Actions. No probar así las otras dos: publican de verdad.
+6. **Limpieza (usuario):** borrar en su panel de Cloudflare el Worker antiguo del resumen.
+   Ningún workflow lo usa.
 
 ## Orden recomendado para continuar
 

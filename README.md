@@ -229,7 +229,10 @@ Los tres workflows admiten ejecución manual desde Actions. GitHub puede retrasa
 las ejecuciones programadas, sobre todo a las horas en punto y por la tarde en
 Europa; por eso el resumen usa un minuto impar y la madrugada. Ojo al cambiar un
 cron: GitHub descarta la ejecución pendiente del horario antiguo, y si la hora nueva
-ya pasó, esa semana no sale; hay que lanzarla a mano (sin vista previa ni prueba). Los registros de
+ya pasó, esa semana no sale; hay que lanzarla a mano (sin vista previa ni prueba). Para
+eso se usa **Run workflow**, no «Re-run», que repite con el código y el historial antiguos.
+Está pendiente un disparador externo; ver
+[el siguiente paso](docs/ESTADO_PROYECTO.md#siguiente-paso-disparador-externo-cron-joborg). Los registros de
 Actions se conservan 30 días (lo exigen las políticas de la API de YouTube).
 
 ## Carta del día: pool y recursos privados
